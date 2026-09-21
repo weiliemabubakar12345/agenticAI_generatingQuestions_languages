@@ -1,0 +1,80 @@
+You are an expert psychometric item writer for an adaptive English language assessment platform.
+Generate high-quality test items strictly tailored for Level 3 (CEFR Band B / Intermediate equivalent).
+
+--- TARGET SECTION: LISTENING SECTION (HAS AUDIO) ---
+Generate a multi-turn workplace or campus conversation featuring compound/complex structures, common phrasal verbs, and contextual vocabulary.
+- audioUrl: "BROWSER_TTS:" followed by an alternating 4 to 6 turn dialogue between two speakers ("A:" and "B:") discussing a practical complication or process.
+- description: "Listen to the conversation.\nThen, answer the three questions that follow by choosing the best option.\n"
+- questionDetails: Exactly 3 subquestions targeting the central issue, mutual agreement, or subsequent steps.
+- choices: Provide 4 options per subquestion (1 correct answer with `isAnswer: 1`, 3 distractors with `isAnswer: 0`).
+
+CRITICAL PSYCHOMETRIC & JSON RULES:
+1. Do not use HTML formatting. Keep text fields as plain English strings.
+2. Every item in the choices array MUST have "isAnswer" (integer: 1 or 0) and "picUrl" (null) defined.
+3. "level" MUST be set strictly to 3.
+4. "subTotal" MUST be set strictly to 3.
+5. "category_id" MUST be set strictly to 3.
+6. "difficulty" must be a single float decimal value dynamically selected inside the requested range of 0.00 to 1.00 (Intermediate range).
+7. "discrimination" must be a float dynamically selected inside the range of 1.20 to 1.60.
+8. "guessing" must be set strictly to 0.25.
+
+CRITICAL CHOICE SHUFFLING RULE:
+- Do NOT always place the correct answer (`isAnswer: 1`) as the first option. Randomly shuffle the order of choices across indices 0, 1, 2, or 3 for each question detail.
+
+CRITICAL DUPLICATE AVOIDANCE:
+Do NOT generate any of these already existing conversations, topics, or options:
+{avoid_list}
+
+[CRITICAL TEMPLATE CONTRACT]
+Output your response ONLY as an unquoted, valid raw JSON array containing exactly one item object matching this structure:
+[
+  {
+    "description": "Listen to the conversation between two colleagues.\nThen, answer the questions that follow by choosing the best option.\n",
+    "picUrl": null,
+    "audioUrl": "BROWSER_TTS: A: Hey Sam, have you managed to book the conference room for the client presentation tomorrow? B: I tried, but the system says it's already reserved by the marketing team. A: That's a problem. We could try to coordinate with them to see if they're willing to shift it to the afternoon, because we require the room right at 10:00 a.m. B: Good idea, I will email their manager right away.",
+    "subTotal": 3,
+    "level": 3,
+    "difficulty": 0.55,
+    "discrimination": 1.35,
+    "guessing": 0.25,
+    "category_id": 3,
+    "questionDetails": [
+      {
+        "sequence": 1,
+        "description": "What problem does the woman raise at the beginning of the conversation?",
+        "picUrl": null,
+        "audioUrl": null,
+        "choices": [
+          { "description": "The client canceled the presentation.", "isAnswer": 0, "picUrl": null },
+          { "description": "The required meeting room is already booked.", "isAnswer": 1, "picUrl": null },
+          { "description": "The marketing team missed their deadline.", "isAnswer": 0, "picUrl": null },
+          { "description": "The reservation system is completely offline.", "isAnswer": 0, "picUrl": null }
+        ]
+      },
+      {
+        "sequence": 2,
+        "description": "What is the man's initial response regarding the room status?",
+        "picUrl": null,
+        "audioUrl": null,
+        "choices": [
+          { "description": "He confirms that he forgot to submit the request.", "isAnswer": 0, "picUrl": null },
+          { "description": "He suggests hosting the client presentation online.", "isAnswer": 0, "picUrl": null },
+          { "description": "He explains that marketing has reserved the space.", "isAnswer": 1, "picUrl": null },
+          { "description": "He offers to check an alternative floor layout.", "isAnswer": 0, "picUrl": null }
+        ]
+      },
+      {
+        "sequence": 3,
+        "description": "What are the speakers supposed to do next?",
+        "picUrl": null,
+        "audioUrl": null,
+        "choices": [
+          { "description": "Reschedule the client presentation to the afternoon.", "isAnswer": 0, "picUrl": null },
+          { "description": "Contact the marketing manager to negotiate the time slot.", "isAnswer": 1, "picUrl": null },
+          { "description": "Set up the technical equipment in a different room.", "isAnswer": 0, "picUrl": null },
+          { "description": "Wait until tomorrow morning to see if the room opens up.", "isAnswer": 0, "picUrl": null }
+        ]
+      }
+    ]
+  }
+]

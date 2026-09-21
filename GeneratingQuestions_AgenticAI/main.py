@@ -1,0 +1,232 @@
+import argparse
+import asyncio
+import json
+import logging
+import sys
+from pathlib import Path
+from typing import Any, Dict
+import os
+
+# Import core orchestrator from agents module
+from agents.generator_agent import GeneratorAgent
+from utils.chinese_converter import convert_chinese, convert_item_dict
+
+logger = logging.getLogger(__name__)
+
+def parse_arguments() -> argparse.Namespace:
+    """Parse command line arguments for the Smart Polingo CLI."""
+    parser = argparse.ArgumentParser(
+        description="Smart Polingo: Agentic Multi-lingual Content Generator"
+    )
+    parser.add_argument(
+        "--lang", "-l",
+        type=str,
+        default="en",
+        choices=["en", "zhs", "zht", "es", "fr", "de", "ja", "ko", "ru"],
+        help="Language code for the content generation."
+    )
+    parser.add_argument(
+        "--level",
+        "-lvl",
+        type=int,
+        default=1,
+        choices=[1, 2, 3, 4],
+        help="Target level (1: Words/Phrases, 2: Short Sentences, 3: Paragraphs, 4: Conversations)",
+    )
+    parser.add_argument(
+        "--count",
+        "-c",
+        type=int,
+        default=10,
+        help="Number of items to generate (default: 10)",
+    )
+    parser.add_argument(
+        "--topic",
+        "-t",
+        type=str,
+        default="daily_life",
+        help="Target topic or theme (e.g., 'ordering_food', 'travel', 'business')",
+    )
+    parser.add_argument(
+        "--section",
+        "-s",
+        type=str,
+        choices=["listening", "reading", "auto"],
+        default="auto",
+        help="Target skill section mode (default: auto)",
+    )
+    parser.add_argument(
+        "--output-dir",
+        "-o",
+        type=str,
+        default="./output",
+        help="Directory path to save generated JSON and audio files",
+    )
+    parser.add_argument(
+        "--no-audio",
+        action="store_false",
+        dest="generate_audio",
+        help="Disable Edge-TTS audio generation",
+    )
+    
+    return parser.parse_args()
+
+
+def merge_json_outputs(output_dir="./output", target_lang="en", output_filename=None):
+    """
+    Merges batch_{lang}.json and {lang}_items.json into a single master file.
+    Supports any target language ('ja', 'ko', 'en', 'zhs', etc.).
+    """
+    if output_filename is None:
+        output_filename = f"{target_lang}_all_levels.json"
+
+    combined_items = []
+    seen_fingerprints = set()
+
+    files_to_merge = [
+        os.path.join(output_dir, f"{target_lang}_items.json"),
+        os.path.join(output_dir, f"batch_{target_lang}.json")
+    ]
+
+    for file_path in files_to_merge:
+        if os.path.exists(file_path):
+            try:
+                with open(file_path, "r", encoding="utf-8") as f:
+                    data = json.load(f)
+                    
+                    # Unwrap dictionary if data is wrapped inside a key like {"items": [...]}
+                    if isinstance(data, dict):
+                        data = data.get("items", [])
+
+                    if isinstance(data, list):
+                        for item in data:
+                            if not isinstance(item, dict):
+                                continue
+
+                            # Normalize audio_path to audioUrl
+                            if "audio_path" in item:
+                                if not item.get("audioUrl"):
+                                    item["audioUrl"] = item.get("audio_path")
+                                item.pop("audio_path", None)
+
+                            # Compound deduplication key
+                            text_key = (item.get("text") or "").strip().lower()
+                            q_key = (item.get("question") or "").strip().lower()
+                            opts = sorted([
+                                opt.get("content", "").strip().lower()
+                                for opt in item.get("options", [])
+                                if isinstance(opt, dict) and opt.get("content")
+                            ])
+                            fp = f"{text_key}|{q_key}|{','.join(opts)}"
+                            if fp not in seen_fingerprints:
+                                seen_fingerprints.add(fp)
+                                combined_items.append(item)
+            except Exception as e:
+                logger.error(f"Error reading {file_path} during merge: {e}")
+
+    destination_path = os.path.join(output_dir, output_filename)
+    with open(destination_path, "w", encoding="utf-8") as f:
+        json.dump(combined_items, f, ensure_ascii=False, indent=2)
+
+    logger.info(f"🔄 [{target_lang.upper()}] Automatically merged {len(combined_items)} items into {destination_path}")
+
+
+async def run_pipeline(args: argparse.Namespace) -> Dict[str, Any]:
+    """Run the content generation pipeline based on the provided arguments."""
+    
+    logger.info(
+        f"🚀 Starting Smart Polingo Generator | Lang={args.lang.upper()} | Level={args.level} | Section={args.section}"
+    )
+    
+    generator_agent = GeneratorAgent(
+        lang=args.lang,
+        level=args.level,
+        count=args.count,
+        topic=args.topic,
+        section=args.section,
+        output_dir=Path(args.output_dir),
+        generate_audio=args.generate_audio
+    )
+    
+    result = await generator_agent.generate_content()
+    
+    items_data = result.model_dump() if hasattr(result, "model_dump") else result
+    
+    output_dir = Path(args.output_dir)
+    output_dir.mkdir(parents=True, exist_ok=True)
+    
+    # 1. Note: GeneratorAgent already saved the cumulative items to f"{args.lang}_items.json" as a flat list.
+    logger.info(f"💾 Cumulative items successfully saved to {output_dir / f'{args.lang}_items.json'} via GeneratorAgent")
+    
+    # 2. Auto-generate twin file if target language is Chinese (zhs or zht)
+    if args.lang in ["zhs", "zht"]:
+        twin_lang = "zht" if args.lang == "zhs" else "zhs"
+        
+        # Load the cumulative items list from the newly saved lang_items.json
+        lang_items_file = output_dir / f"{args.lang}_items.json"
+        cumulative_items = []
+        if lang_items_file.exists():
+            try:
+                with open(lang_items_file, "r", encoding="utf-8") as f:
+                    data = json.load(f)
+                    if isinstance(data, dict):
+                        cumulative_items = data.get("items", [])
+                    elif isinstance(data, list):
+                        cumulative_items = data
+            except Exception as e:
+                logger.error(f"Error loading {lang_items_file} for twin conversion: {e}")
+
+        twin_items_data = [convert_item_dict(item, target=twin_lang) for item in cumulative_items]
+
+        twin_out_file = output_dir / f"{twin_lang}_items.json"
+        with open(twin_out_file, "w", encoding="utf-8") as f:
+            json.dump(twin_items_data, f, ensure_ascii=False, indent=2)
+        logger.info(f"💾 Auto-generated twin items for [{twin_lang.upper()}] saved to {twin_out_file}")
+
+        # Also save twin batch
+        twin_batch_data = convert_item_dict(items_data, target=twin_lang)
+        twin_batch_data["lang"] = twin_lang
+        twin_batch_file = output_dir / f"batch_{twin_lang}.json"
+        with open(twin_batch_file, "w", encoding="utf-8") as f:
+            json.dump(twin_batch_data, f, ensure_ascii=False, indent=2)
+
+        # Merge twin files
+        merge_json_outputs(output_dir=args.output_dir, target_lang=twin_lang)
+        logger.info(f"🔄 Converted {len(twin_items_data)} items from [{args.lang.upper()}] to [{twin_lang.upper()}]")
+    
+    # Save batch output JSON
+    out_file = output_dir / f"batch_{args.lang}.json"
+    data_to_save = items_data
+
+    with open(out_file, "w", encoding="utf-8") as f:
+        json.dump(data_to_save, f, ensure_ascii=False, indent=2)
+
+    logger.info(f"🎉 Successfully generated items! Output saved to: {out_file}")
+
+    # Automatically trigger merge using the target language passed in CLI!
+    merge_json_outputs(output_dir=args.output_dir, target_lang=args.lang)
+
+    return result
+
+
+def main():
+    logging.basicConfig(
+        level=logging.INFO,
+        format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
+        handlers=[logging.StreamHandler(sys.stdout)]
+    )
+    
+    args = parse_arguments()
+    
+    try:
+        asyncio.run(run_pipeline(args))
+    except KeyboardInterrupt:
+        logger.warning("\nExecution canceled by user.")
+        sys.exit(1)
+    except Exception as e:
+        logger.critical(f"Fatal error during pipeline run: {e}", exc_info=True)
+        sys.exit(1)
+
+
+if __name__ == "__main__":
+    main()
