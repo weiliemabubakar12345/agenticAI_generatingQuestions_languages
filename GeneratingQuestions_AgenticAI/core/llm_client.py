@@ -20,10 +20,28 @@ logger = logging.getLogger(__name__)
 T = TypeVar("T", bound=BaseModel)
 
 class LLMClient:
+    # Process-wide totals. v1 builds a separate client inside each level generator, so a
+    # per-instance counter alone could not report what a v1 run cost. Both pipelines read
+    # the same number from here.
+    TOTAL_USAGE = {"calls": 0, "prompt_tokens": 0, "completion_tokens": 0,
+                   "total_tokens": 0, "usage_missing": 0}
+
+    @classmethod
+    def reset_total_usage(cls):
+        for k in cls.TOTAL_USAGE:
+            cls.TOTAL_USAGE[k] = 0
+
     def __init__(self, provider: str = DEFAULT_PROVIDER, model: Optional[str] = None):
         self.provider = provider.lower()
         self.model = model or DEFAULT_MODELS.get(self.provider)
         self.api_key = validate_api_keys(self.provider)
+
+        # Token accounting. Every path (generate_json, generate_structure) goes through
+        # send_request, so accumulating here instruments BOTH pipelines at once. Until
+        # this existed, every response's "usage" block was parsed and thrown away, and
+        # no run -- v1 or v2 -- could say what it cost.
+        self.usage = {"calls": 0, "prompt_tokens": 0, "completion_tokens": 0,
+                      "total_tokens": 0, "usage_missing": 0}
 
         if self.provider == "openai":
             self.client = OpenAI(api_key=self.api_key)
@@ -66,10 +84,27 @@ class LLMClient:
                 messages=messages,
                 **kwargs
             )
-            return response.model_dump()
+            dumped = response.model_dump()
+            self._record_usage(dumped)
+            return dumped
         except Exception as e:
             logger.error(f"Error sending request to {self.provider}: {e}")
             raise
+
+    def _record_usage(self, dumped: Dict[str, Any]) -> None:
+        """Add one response's token counts to the running total, if the server sent them."""
+        self.usage["calls"] += 1
+        LLMClient.TOTAL_USAGE["calls"] += 1
+        u = (dumped or {}).get("usage") or {}
+        if not u:
+            self.usage["usage_missing"] += 1
+            LLMClient.TOTAL_USAGE["usage_missing"] += 1
+            return
+        for key in ("prompt_tokens", "completion_tokens", "total_tokens"):
+            value = u.get(key)
+            if isinstance(value, int):
+                self.usage[key] += value
+                LLMClient.TOTAL_USAGE[key] += value
 
     def generate_structure(
         self,

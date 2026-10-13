@@ -6,6 +6,7 @@ import sys
 from pathlib import Path
 from typing import Any, Dict
 import os
+from core.llm_client import LLMClient
 
 # Import core orchestrator from agents module
 from agents.generator_agent import GeneratorAgent
@@ -68,7 +69,37 @@ def parse_arguments() -> argparse.Namespace:
         dest="generate_audio",
         help="Disable Edge-TTS audio generation",
     )
-    
+    parser.add_argument(
+        "--validate",
+        action="store_true",
+        help="Check every generated item with the validator (word-list code gate + LLM reviewer) "
+             "and hold unsure items in review_queue.json for the operator",
+    )
+    parser.add_argument(
+        "--no-vocab",
+        action="store_false",
+        dest="use_vocab",
+        help="With --validate: do not use the word-list code gate (reviewer gets no vocabulary facts)",
+    )
+    parser.add_argument(
+        "--no-review-gate",
+        action="store_false",
+        dest="review_gate",
+        help="With --validate: do not hold unsure items for the operator; bank them",
+    )
+    parser.add_argument(
+        "--evaluator-model",
+        type=str,
+        default=None,
+        help="With --validate: model for the reviewer (default: same model as the generator, "
+             "so self-assessment bias applies)",
+    )
+    parser.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="With --validate: stub generator and reviewer, no LLM or TTS (tests the flow only)",
+    )
+
     return parser.parse_args()
 
 
@@ -131,6 +162,42 @@ def merge_json_outputs(output_dir="./output", target_lang="en", output_filename=
     logger.info(f"🔄 [{target_lang.upper()}] Automatically merged {len(combined_items)} items into {destination_path}")
 
 
+def build_validated_agent(args: argparse.Namespace):
+    """GeneratorAgent with the validator in front of the bank (main.py --validate)."""
+    from agents.validated_agent import ValidatedGeneratorAgent
+
+    if args.lang not in ("en", "ja", "ko", "zhs", "zht"):
+        raise SystemExit(f"--validate supports en, ja, ko, zhs, zht (got {args.lang!r})")
+
+    factory = None
+    audio = args.generate_audio
+    if args.dry_run:
+        from validator.dry_run import DryGenerator, DryReviewer
+        reviewer = DryReviewer()
+        factory = lambda lvl: DryGenerator(args.lang, lvl)
+        audio = False
+    elif args.evaluator_model:
+        reviewer = LLMClient(model=args.evaluator_model)
+    else:
+        reviewer = LLMClient()
+        logger.warning("Reviewer uses the SAME model as the generator (self-assessment bias applies). "
+                       "Use --evaluator-model to change.")
+
+    return ValidatedGeneratorAgent(
+        lang=args.lang,
+        level=args.level,
+        count=args.count,
+        topic=args.topic,
+        section=args.section,
+        output_dir=Path(args.output_dir),
+        generate_audio=audio,
+        reviewer_llm=reviewer,
+        use_vocab=args.use_vocab,
+        review_gate=args.review_gate,
+        generator_factory=factory,
+    )
+
+
 async def run_pipeline(args: argparse.Namespace) -> Dict[str, Any]:
     """Run the content generation pipeline based on the provided arguments."""
     
@@ -138,15 +205,18 @@ async def run_pipeline(args: argparse.Namespace) -> Dict[str, Any]:
         f"🚀 Starting Smart Polingo Generator | Lang={args.lang.upper()} | Level={args.level} | Section={args.section}"
     )
     
-    generator_agent = GeneratorAgent(
-        lang=args.lang,
-        level=args.level,
-        count=args.count,
-        topic=args.topic,
-        section=args.section,
-        output_dir=Path(args.output_dir),
-        generate_audio=args.generate_audio
-    )
+    if args.validate:
+        generator_agent = build_validated_agent(args)
+    else:
+        generator_agent = GeneratorAgent(
+            lang=args.lang,
+            level=args.level,
+            count=args.count,
+            topic=args.topic,
+            section=args.section,
+            output_dir=Path(args.output_dir),
+            generate_audio=args.generate_audio
+        )
     
     result = await generator_agent.generate_content()
     
@@ -154,6 +224,16 @@ async def run_pipeline(args: argparse.Namespace) -> Dict[str, Any]:
     
     output_dir = Path(args.output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
+
+    # What this run actually cost. Every response carried a "usage" block all along; it
+    # was parsed and discarded, so no v1 run could be compared with anything.
+    usage = dict(LLMClient.TOTAL_USAGE)
+    (output_dir / "token_usage.json").write_text(
+        json.dumps(usage, ensure_ascii=False, indent=2), encoding="utf-8")
+    if usage["calls"]:
+        logger.info(f"🔢 Tokens: {usage['total_tokens']:,} total "
+                    f"({usage['prompt_tokens']:,} in / {usage['completion_tokens']:,} out) "
+                    f"over {usage['calls']} calls")
     
     # 1. Note: GeneratorAgent already saved the cumulative items to f"{args.lang}_items.json" as a flat list.
     logger.info(f"💾 Cumulative items successfully saved to {output_dir / f'{args.lang}_items.json'} via GeneratorAgent")
