@@ -1,0 +1,37 @@
+# --- Python ---
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+
+# --- Virtual environments ---
+.venv/
+venv/
+env/
+ENV/
+
+# --- Secrets & konfigurasi lokal ---
+.env
+.env.*
+
+# --- Output yang di-generate (bank soal, dump mentah LLM, audio) ---
+output/
+
+# --- Arsip & file scratch ---
+*.zip
+*.tar.zst
+*.deb
+
+# --- Editor ---
+.vscode/
+.idea/
+*.swp
+
+# --- OS ---
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# --- Direktori hasil eksperimen ---
+exp/
