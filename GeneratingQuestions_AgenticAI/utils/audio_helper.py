@@ -1,16 +1,18 @@
 import logging
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from typing import Optional, Union
 
 logger = logging.getLogger(__name__)
 
 def ensure_mp3_extension(file_path: Union[str, Path]) -> Path:
     """Ensures the file path has a .mp3 extension."""
-    path = Path(file_path)
+    # to ensure the file format always use forward slash
+    path = PurePosixPath(str(file_path).replace("\\", "/"))
     if path.suffix.lower() != ".mp3":
         logger.debug(f"⚠️ File '{path}' does not have .mp3 extension. Appending .mp3.")
         path = path.with_suffix(".mp3")
-    return path
+    # to ensure the path is in string, i get error because this function return object
+    return str(path)
 
 def sanitize_filename(name: str) -> str:
     """Sanitizes strings to create safe filenames across Windows, macOS, and Linux."""

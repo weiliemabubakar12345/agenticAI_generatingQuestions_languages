@@ -1,0 +1,5 @@
+python-dotenv
+edge-tts
+openai
+pydantic
+opencc-python-reimplemented
