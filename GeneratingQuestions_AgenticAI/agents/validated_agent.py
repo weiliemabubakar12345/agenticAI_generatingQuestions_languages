@@ -37,7 +37,7 @@ from utils.audio_helper import build_audio_output_path, sanitize_filename, ensur
 logger = logging.getLogger(__name__)
 
 # v1 language codes -> the code the word lists and reviewer prompts use
-VOCAB_LANG = {"en": "en", "ja": "ja", "ko": "ko", "zhs": "zh", "zht": "zh"}
+VOCAB_LANG = {"en": "en", "ja": "ja", "ko": "ko", "zhs": "zhs", "zht": "zht"}  # zhs/zht load zhs.csv / zht.csv
 LANG_NAME = {"en": "English", "ja": "Japanese", "ko": "Korean", "zhs": "Chinese", "zht": "Chinese"}
 # Languages with a stored reviewer prompt in validator/prompts/<lang>/; others use the generic one.
 STORED_PROMPT = {"en", "ja", "ko"}
@@ -80,13 +80,13 @@ class ValidatedGeneratorAgent(GeneratorAgent):
             logger.warning(
                 "No word list found for '%s' (data/vocab). The validator will run WITHOUT the code gate: "
                 "the reviewer gets no vocabulary facts and every item is flagged 'unavailable'. "
-                "Build the lists with tools/fetch_vocab.py (and tools/build_zh_list.py for Chinese), "
+                "Build the lists with tools/fetch_vocab.py (and tools/build_zh_tocfl.py for Chinese), "
                 "or pass --no-vocab to silence this.", self.lang)
 
     # ---- validator ----
     def _validate(self, item) -> Dict[str, Any]:
         vlang = VOCAB_LANG.get(self.lang, self.lang)
-        label = LEVEL_LABELS.get(vlang, {}).get(self.level)
+        label = LEVEL_LABELS.get(vlang[:2], {}).get(self.level)
         prompt_text = None
         if self.lang not in STORED_PROMPT:
             prompt_text = GENERIC_PROMPT.read_text(encoding="utf-8").replace(

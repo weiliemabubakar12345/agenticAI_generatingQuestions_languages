@@ -63,27 +63,53 @@ LABELS = {
 LANG_NAME = {"ja": "Japanese", "en": "English", "ko": "Korean", "zh": "Chinese"}
 
 
-def true_level(d):
-    """Project level of an item: an explicit "true_level" field wins; else the ja id convention."""
-    if d.get("true_level") is not None:
-        return int(d["true_level"])
-    item_id = d["id"]
-    tail = item_id.rsplit("_", 1)[-1]
-    return TRUE_LEVEL.get(tail, 1 if "_easy_" in item_id else None)
+def list_level(d, lang):
+    """The word's level on the language's own scale (N5, A2, TOPIK3, TOCFL-4 ...)."""
+    for key in ("list_level", "cefr_level", "topik_level", "tocfl_level"):
+        if d.get(key):
+            return d[key]
+    tail = d["id"].rsplit("_", 1)[-1]
+    if tail in TRUE_LEVEL:                    # ja exam ground truth: ja_lvl_N5 ...
+        return tail
+    if "_easy_" in d["id"]:                   # ja easy words (学校, 水, 先生) are N5
+        return "N5"
+    return None
 
 
-def build_calls(files, lists):
+def accept_levels(d, lang):
+    """
+    Project levels whose band contains the word. Bands overlap under the supervisor's mapping
+    (e.g. an N5 word is right for both L1 and L2), so this is a set, not a single level.
+    """
+    from validator.vocab import LEVEL_BANDS, _RANK
+    lv = list_level(d, lang)
+    if lv is None or lv not in _RANK[lang]:
+        return []
+    r = _RANK[lang][lv]
+    out = []
+    for level, (floor, ceil) in sorted(LEVEL_BANDS[lang].items()):
+        lo = _RANK[lang][floor] if floor else -1
+        if lo <= r <= _RANK[lang][ceil]:
+            out.append(level)
+    return out
+
+
+def build_calls(files, lists, lang):
     items = []
     for f in files:
         items += json.loads(Path(f).read_text(encoding="utf-8"))["items"]
     calls = []
     for d in items:
-        t = true_level(d)
+        ok = accept_levels(d, lang)
+        if not ok:
+            print(f"  skipping {d['id']}: no list level / outside the bands", flush=True)
+            continue
+        t = ok[0]
         for claim in (1, 2, 3, 4):
             for lst in lists:
-                rel = "true" if claim == t else ("too_hard" if claim < t else "too_easy")
-                calls.append(dict(item=d["id"], d=d, true=t, claim=claim, rel=rel, list=lst,
-                                  expected="accept" if claim == t else "reject"))
+                rel = "true" if claim in ok else ("too_hard" if claim < t else "too_easy")
+                calls.append(dict(item=d["id"], d=d, true=t, accept=ok, claim=claim, rel=rel, list=lst,
+                                  expected="accept" if claim in ok else "reject"))
     return calls
 
 
@@ -184,7 +210,7 @@ def main():
         if args.lang != "ja":
             sys.exit(f"--items is required for --lang {args.lang}")
         args.items = ["exp/groundtruth/ja_items_levels.json", "exp/groundtruth/ja_items_easy.json"]
-    calls = build_calls(args.items, lists)
+    calls = build_calls(args.items, lists, args.lang)
     prompt_text = None
     if args.prompt_file:
         prompt_text = Path(args.prompt_file).read_text(encoding="utf-8").replace("{language}", LANG_NAME[args.lang])
@@ -225,12 +251,12 @@ def main():
                                     prompt_text=prompt_text)
                 secs = time.perf_counter() - t0
                 used = getattr(llm, "usage", {}).get("total_tokens", 0) - before
-                rows.append({"item": c["item"], "true_level": c["true"], "claimed": c["claim"],
+                rows.append({"item": c["item"], "true_level": c["true"], "accept_levels": c["accept"], "claimed": c["claim"],
                              "rel": c["rel"], "list": c["list"], "run": rep + 1, "expected": c["expected"],
                              "verdict": res["verdict"], "reason": res["reason"],
                              "vocab_flag": res.get("vocab_flag"), "needs_review": res.get("needs_review"), "review_reasons": res.get("review_reasons"), "seconds": round(secs, 2),
                              "tokens": used if used else None})
-                print(f"[{model} {n}/{total}] {c['item']:15} true L{c['true']} claim L{c['claim']} "
+                print(f"[{model} {n}/{total}] {c['item']:15} ok L{c['accept']} claim L{c['claim']} "
                       f"list={'on ' if c['list'] else 'off'} flag={str(res.get('vocab_flag')):11} "
                       f"-> {res['verdict']:6} ({secs:.1f}s)", flush=True)
                 if n == 4 and all(r["verdict"] == "error" for r in rows):
