@@ -10,8 +10,9 @@ WHAT THIS IS NOT: proof of correctness. A word can be in the list and still have
 reading, and a perfectly good word can be missing. The lists are community or research
 releases (see tools/fetch_vocab.py for provenance and the licence warning).
 
-PROPOSED level mapping (LEVEL_BANDS) is an assumption of this project, not a decision by
-the supervisor. What loc/prompts states: level 3 = "CEFR B / JLPT N3-N2", level 4 = "CEFR C /
+Level mapping (LEVEL_BANDS): set by the supervisor for L1/L2 (L1 below the standard scale, L2 = its
+first two levels, Chinese = TOCFL); L3/L4 and English L1/L2 are still this project's reading.
+Older note: What loc/prompts states: level 3 = "CEFR B / JLPT N3-N2", level 4 = "CEFR C /
 JLPT N1+"; level 1 is only "ACTFL Novice" and level 2 "CEFR A (A1-A2)". So Japanese levels 3
 and 4 are taken from the prompts, while level 1 = N5 and level 2 = N4 are this project's
 inference. A level is a BAND [floor, ceiling]: the hardest word must not exceed the ceiling
@@ -37,16 +38,23 @@ VOCAB_DIR = Path(os.environ.get("VOCAB_DIR") or Path(__file__).resolve().parent.
 # (see module docstring). A floor of None means "no lower bound" (not yet decided for that
 # language; only Japanese has been looked at).
 LEVEL_BANDS = {
-    "ja": {1: ("N5", "N5"), 2: ("N4", "N4"), 3: ("N3", "N2"), 4: ("N1", "N1")},
-    # en: loc/prompts/en says L2 "CEFR Band A", L3 "Band B", L4 "Band C"; L1 "ACTFL Novice" -> A1 is inferred.
-    "en": {1: ("A1", "A1"), 2: ("A2", "A2"), 3: ("B1", "B2"), 4: ("C1", "C2")},
-    # ko: loc/prompts/ko says L2 "TOPIK I Level 2", L3 "TOPIK II Level 3-4", L4 "TOPIK II Level 5-6"; L1 = TOPIK 1 is inferred.
-    "ko": {1: ("TOPIK1", "TOPIK1"), 2: ("TOPIK2", "TOPIK2"), 3: ("TOPIK3", "TOPIK4"), 4: ("TOPIK5", "TOPIK6")},
-    # zh: loc/prompts/zhs|zht define L1 = HSK 2.0 levels 1-2, L2 = HSK 2.0 levels 3-4, L3 = HSK 2.0 levels 5-6,
-    # L4 = HSK 3.0 levels 7-9 (two different standards). Level names here are "HSK2-<n>" and "HSK3-7"
-    # (= 3.0 levels 7-9), taken from data/vocab/zh_project.csv, built by tools/build_zh_list.py.
-    "zh": {1: ("HSK2-1", "HSK2-2"), 2: ("HSK2-3", "HSK2-4"), 3: ("HSK2-5", "HSK2-6"), 4: ("HSK3-7", "HSK3-7")},
+    # SUPERVISOR'S MAPPING (Oct 2026): L1 = BELOW the standard scale, L2 = its first two levels.
+    # No word list exists below N5 / TOPIK 1 / A1, so an L1 band is (no floor, ceiling = lowest
+    # list level): the gate can flag words ABOVE the lowest level but cannot tell "N5" from
+    # "below N5". That is a limit of the lists, not of the code.
+    "ja": {1: (None, "N5"), 2: ("N5", "N4"), 3: ("N3", "N2"), 4: ("N1", "N1")},
+    # en: L1 "below A1" is the analogous reading (the supervisor named only JLPT and TOPIK) - to confirm.
+    "en": {1: (None, "A1"), 2: ("A1", "A2"), 3: ("B1", "B2"), 4: ("C1", "C2")},
+    "ko": {1: (None, "TOPIK1"), 2: ("TOPIK1", "TOPIK2"), 3: ("TOPIK3", "TOPIK4"), 4: ("TOPIK5", "TOPIK6")},
+    # zh: the supervisor's TOCFL 2.0 list plus the HSK-only words (data/vocab/zh_tocfl.csv, built by
+    # tools/build_zh_tocfl.py --hsk ...; TOCFL wins where both lists have a word).
+    # L1 = Novice 1-2 (preparatory, below Band A), L2 = Band A (levels 1-2), L3 = Band B (3-4),
+    # L4 = Band C (level 5). Matches the "TOCFL Novice / Band A / B / C" wording in loc/prompts/zh*.
+    "zh": {1: (None, "TOCFL-N2"), 2: ("TOCFL-1", "TOCFL-2"), 3: ("TOCFL-3", "TOCFL-4"), 4: ("TOCFL-5", "TOCFL-5")},
 }
+
+# zhs (Simplified) and zht (Traditional) share the zh bands and level order; only the word list differs.
+LEVEL_BANDS["zhs"] = LEVEL_BANDS["zht"] = LEVEL_BANDS["zh"]
 
 # Kept for callers that only know a single target: the ceiling of each band.
 LEVEL_SCALE = {lang: {lv: band[1] for lv, band in bands.items()}
@@ -57,8 +65,9 @@ _ORDER = {
     "ja": ["N5", "N4", "N3", "N2", "N1"],
     "en": ["A1", "A2", "B1", "B2", "C1", "C2"],
     "ko": ["TOPIK1", "TOPIK2", "TOPIK3", "TOPIK4", "TOPIK5", "TOPIK6"],
-    "zh": ["HSK2-1", "HSK2-2", "HSK2-3", "HSK2-4", "HSK2-5", "HSK2-6", "HSK3-7"],
+    "zh": ["TOCFL-N1", "TOCFL-N2", "TOCFL-1", "TOCFL-2", "TOCFL-3", "TOCFL-4", "TOCFL-5"],
 }
+_ORDER["zhs"] = _ORDER["zht"] = _ORDER["zh"]
 _RANK = {lang: {name: i for i, name in enumerate(names)} for lang, names in _ORDER.items()}
 
 SUPPORTED = tuple(_ORDER)
@@ -90,8 +99,9 @@ def _norm(text: str, lang: str) -> str:
 @lru_cache(maxsize=None)
 def _load(lang: str):
     """Return {'by_word': {key: set(levels)}, 'by_reading': {...}, 'readings': {...}} or None."""
-    # zh uses the project list (HSK 2.0 + 3.0 as the prompts define the levels), never the plain HSK 3.0 file
-    path = VOCAB_DIR / {"ja": "ja_jlpt.csv", "zh": "zh_project.csv"}.get(lang, f"{lang}.csv")
+    # zh uses the supervisor's TOCFL list plus the HSK-only words (see tools/build_zh_tocfl.py):
+    # zhs -> zhs.csv (Simplified only), zht -> zht.csv (Traditional only), zh -> zh_tocfl.csv (both scripts)
+    path = VOCAB_DIR / {"ja": "ja_jlpt.csv", "zh": "zh_tocfl.csv"}.get(lang, f"{lang}.csv")
     if lang not in SUPPORTED or not path.exists():
         return None
     by_word, by_reading, readings = {}, {}, {}
@@ -177,7 +187,7 @@ def _apply_overrides(lang, by_word, by_reading):
         return
     with open(path, encoding="utf-8", newline="") as fh:
         for row in csv.DictReader(fh):
-            if row["lang"] != lang or row["level"] not in _RANK[lang]:
+            if row["lang"] not in (lang, "zh" if lang in ("zhs", "zht") else lang) or row["level"] not in _RANK[lang]:
                 continue
             key = _norm(row["word"], lang)
             by_word[key] = {row["level"]}
@@ -310,7 +320,7 @@ def check_text(text: str, lang: str, level: int, target: str = None, floor: str 
     if whole and whole["found"]:
         tokens.append({"token": text, "levels": whole["levels"], "via": whole["via"]})
         unknown = []
-    elif lang in ("ja", "zh"):
+    elif lang in ("ja", "zh", "zhs", "zht"):
         segments, uncovered = _segment_ex(text, lang)
         tokens = [{"token": s, "levels": lv, "via": "compound_part" if part else "segment"}
                   for s, lv, part in segments]

@@ -30,12 +30,14 @@ The validator answers one question for every generated item: **does this item fi
 
 For single words and short phrases the code looks the word up in a word list and compares its level with the band of the requested project level (`LEVEL_BANDS`):
 
-| Project level | en (CEFR) | ja (JLPT) | ko (TOPIK) | zh (HSK) |
+| Project level | en (CEFR) | ja (JLPT) | ko (TOPIK) | zh (TOCFL) |
 | --- | --- | --- | --- | --- |
-| L1 | A1 | N5 | TOPIK 1 | HSK 2.0 levels 1-2 |
-| L2 | A2 | N4 | TOPIK 2 | HSK 2.0 levels 3-4 |
-| L3 | B1-B2 | N3-N2 | TOPIK 3-4 | HSK 2.0 levels 5-6 |
-| L4 | C1-C2 | N1 | TOPIK 5-6 | HSK 3.0 levels 7-9 |
+| L1 | below A1 | below N5 | below TOPIK 1 | Novice 1-2 (below Band A) |
+| L2 | A1-A2 | N5-N4 | TOPIK 1-2 | Band A (levels 1-2) |
+| L3 | B1-B2 | N3-N2 | TOPIK 3-4 | Band B (levels 3-4) |
+| L4 | C1-C2 | N1 | TOPIK 5-6 | Band C (level 5) |
+
+L1 and L2 follow the supervisor's instruction (L1 = below the standard scale, L2 = its first two levels; Chinese uses the TOCFL list he supplied). English L1/L2 follow the same pattern but were not confirmed. **Limit:** there is no word list below N5 / TOPIK 1 / A1, so for L1 the gate can only flag words *above* the lowest level; it cannot tell a "below N5" word from an N5 word. Chinese is the exception, because TOCFL has real Novice 1-2 lists.
 
 The result is one flag:
 
@@ -122,12 +124,13 @@ Use a fresh `--output-dir` for each test: an existing bank makes new items count
 
 ### 7. Word lists
 
-One list per language. The lists are **not in the repository**, because the licences of their sources have not been verified (see the warning in `tools/fetch_vocab.py`). Build them once:
+One list per language, stored in `data/vocab/` (uploaded to the repository at the supervisor's request). **Licence warning:** the licences of the Re-RIGHT and JLPT sources have not been verified (see `tools/fetch_vocab.py`); the TOCFL list is the supervisor's file. To rebuild the lists:
 
 ```bash
 pip install -r requirements.txt
-python tools/fetch_vocab.py      # en, ko, zh (Re-RIGHT), ja (elzup JLPT) -> data/vocab/
-python tools/build_zh_list.py    # zh_project.csv, the HSK list matching the project levels
+python tools/fetch_vocab.py                                   # en, ko (Re-RIGHT), ja (elzup JLPT) -> data/vocab/
+python tools/build_zh_list.py                                                                  # zh, step 1: HSK-based list (zh_project.csv, MIT source)
+python tools/build_zh_tocfl.py data/vocab/source/tocfl_wordlist_20240923.xlsx data/vocab/zh_tocfl.csv --hsk data/vocab/zh_project.csv   # zh, step 2: TOCFL + HSK-only words
 ```
 
 | Language | Source |
@@ -135,13 +138,15 @@ python tools/build_zh_list.py    # zh_project.csv, the HSK list matching the pro
 | en | Re-RIGHT list (derived from the English Vocabulary Profile), CEFR A1-C2 |
 | ja | `elzup/jlpt-word-list`, JLPT N5-N1, with readings |
 | ko | Re-RIGHT list (NIKL), TOPIK 1-6 |
-| zh | HSK 2.0 and 3.0 from `drkameleon/complete-hsk-vocabulary` (MIT), mapped to the project levels |
+| zh | `zh_tocfl.csv` = the supervisor's TOCFL 2.0 list (7 levels: Novice 1-2, Levels 1-5; Traditional, with Simplified added by OpenCC) **plus** the words that only the HSK-based list `zh_project.csv` has (7,338 entries, approved by the supervisor). Where a word is in both lists, the TOCFL level wins; variant forms of TOCFL words are skipped (73). HSK-only words get the TOCFL name of their project level (L1 = TOCFL-N2, L2 = TOCFL-2, L3 = TOCFL-4, L4 = TOCFL-5), so their levels follow the HSK mapping and were not reviewed by a teacher. 98% of them are L3/L4 The build writes three files in this order: `zht.csv` = the whole list in Traditional (TOCFL as it is written; HSK entries that exist only in Simplified are converted with OpenCC `s2tw`, 21 words, 15 of them also kept in their original spelling because `s2tw` can pick a rarer variant, e.g. 拐杖 to 柺杖); then `zhs.csv` = `zht.csv` converted to Simplified (OpenCC `t2s`, with `tw2s` deciding only 著/着, so 著急 becomes 着急 and 著名 stays). `zh_tocfl.csv` holds both and is what the tools use with `--lang zh`; the agent loads `zhs.csv` for `zhs` and `zht.csv` for `zht`. Known gaps: HSK words 熏陶 and 麻痹 are missing from both files, and the conversions were checked on the project's ground-truth items only, not by a native speaker |
 
-`data/vocab/overrides.csv` is the one file that **is** in the repository: hand-made corrections (for example こんにちは is N3 in the list but is taught on day one). Its seed rows are proposals and need a teacher's confirmation.
+`data/vocab/overrides.csv` holds hand-made corrections (for example こんにちは is N3 in the list but is taught on day one). Its seed rows are proposals and need a teacher's confirmation.
 
 Without the lists the validator still runs, but only as the LLM reviewer, and it prints a warning at the start.
 
 ### 8. What has been measured, and what has not
+
+> **Note:** every number below was measured with the earlier level mapping (L1 = N5 / A1 / TOPIK 1 / HSK 1-2, L2 = N4 / A2 / TOPIK 2 / HSK 3-4). The mapping has since changed (see the table in section 1) and the Chinese list is now TOCFL, so the sweeps must be re-run before these figures are quoted for ja, ko, zh or any L1/L2 claim.
 
 Experiments use `tools/sweep_bands.py`: every ground-truth word is claimed at each of the 4 levels, and the validator should accept only the true level. State as of 2026-10-13, 12B reviewer plus code gate, one run each:
 
@@ -194,7 +199,7 @@ Read these numbers with care:
 ├── utils/                      # audio_helper.py, chinese_converter.py
 │
 ├── tools/                      # Experiments and word-list tooling
-│   ├── fetch_vocab.py, build_zh_list.py   # build data/vocab/
+│   ├── fetch_vocab.py, build_zh_tocfl.py   # build data/vocab/
 │   ├── sweep_bands.py          # does the validator detect the true level? (main experiment)
 │   └── check_*.py, review_*.py, sweep_validators.py, analyze_items.py, probe_model.py
 │
