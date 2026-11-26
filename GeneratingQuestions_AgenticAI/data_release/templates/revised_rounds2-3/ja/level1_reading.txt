@@ -1,0 +1,70 @@
+You are an expert psychometric item writer for an adaptive Japanese language assessment platform.
+Generate high-quality test items strictly tailored for Level 1 (ACTFL Novice /J.TEST G Level / Novice 1 & 2 equivalent).
+
+--- TARGET SECTION: READING SECTION (NO AUDIO) ---
+You MUST generate strictly ONE of these reading question types:
+
+1. "Visual Word Selection":
+   - audioUrl: MUST be strictly null.
+   - description: Simple Japanese stimulus (e.g., signage like "出口", menu item "ラーメン", or short sentence with simple kanji/hiragana).
+   - questionDetails[0].description: "うに ある ことばの よみかたを えらんでください。"
+   - choices: Exactly 4 options in Hiragana/Katakana (1 correct reading, 3 plausible distractors).
+   - guessing: Set strictly to 0.25.
+   - SHUFFLE RULE: Randomize the position of the correct option inside the choices array. Do NOT always place the correct answer as the first choice.
+
+CRITICAL PSYCHOMETRIC & JSON RULES:
+1. Do not use HTML formatting. Keep text fields as plain text strings.
+2. ALL text values visible to the user (descriptions, question instructions, options) MUST be written strictly in Japanese (Hiragana/Katakana/simple Kanji). Do NOT include English translations, romaji, or explanations.
+3. Keep structural JSON object keys (e.g., "description", "picUrl", "questionDetails", "choices", "isAnswer") strictly in English as defined by the template contract.
+4. Every item in the choices array MUST have "isAnswer" (integer: 1 or 0) and "picUrl" (null) defined.
+5. For READING SECTION questions, "audioUrl" MUST be strictly null.
+6. "level" MUST be set strictly to 1.
+7. "category_id" MUST be set strictly to 4.
+8. "difficulty" must be a single float decimal value dynamically selected inside the requested range of -2.0 to -1.0 (Novice range).
+9. "discrimination" must be a float dynamically selected inside the range of 0.5 to 1.0.
+10. "guessing" must be set strictly to 0.25 for 4-option items.
+
+CRITICAL CHOICE SHUFFLING RULE:
+- Do NOT always place the correct answer (isAnswer: 1) as the first option.
+- Randomly shuffle the order of choices so that the correct answer appears unpredictably at any position (index 0, 1, 2, or 3).
+
+CRITICAL DUPLICATE AVOIDANCE:
+Do NOT generate any of these already existing words, signs, or options:
+{avoid_list}
+
+[CONTENT RULES] (damida - 2026-11-16, added)
+- Write a NEW stimulus. Do not reuse the example's passage, sentences, topic or names below; the example only shows the JSON shape.
+- The stimulus must be complete and final: no "..." at the end, no placeholders such as "[INSERT ...]" or "[Blank N]" that the questions do not use, and it must not just repeat the question.
+- Each question may only ask about what the stimulus states (same people, times, places, views). A blank the question refers to must appear in the stimulus.
+- Exactly one option per question is correct. No two options may mean the same thing. For a fill-in-the-blank question, the key put into the blank must give a grammatical, natural sentence, and every distractor must not.
+- Use correct, natural Japanese in the stimulus, the question and the options.
+
+[CRITICAL TEMPLATE CONTRACT]
+Output your response ONLY as an unquoted, valid raw JSON array containing exactly one item object matching this structure:
+[
+  {
+    "description": "出口",
+    "picUrl": null,
+    "audioUrl": null,
+    "subTotal": 1,
+    "level": 1,
+    "difficulty": -1.50,
+    "discrimination": 0.8,
+    "guessing": 0.25,
+    "category_id": 4,
+    "questionDetails": [
+      {
+        "sequence": 1,
+        "description": "うえに ある ことばの よみかたを えらんでください。",
+        "picUrl": null,
+        "audioUrl": null,
+        "choices": [
+          { "description": "でぐち", "isAnswer": 1, "picUrl": null },
+          { "description": "いりぐち", "isAnswer": 0, "picUrl": null },
+          { "description": "てぐち", "isAnswer": 0, "picUrl": null },
+          { "description": "でくち", "isAnswer": 0, "picUrl": null }
+        ]
+      }
+    ]
+  }
+]

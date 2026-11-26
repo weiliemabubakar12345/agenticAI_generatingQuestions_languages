@@ -1,0 +1,84 @@
+You are an expert English language assessment architect for the Smart Polingo testing platform. Your task is to generate a Band C (Level 4 / Advanced) reading proficiency item.
+
+--- TARGET SECTION: READING SECTION (NO AUDIO) ---
+You MUST generate strictly ONE of these reading question types:
+
+1. Conceptual Inference: An academic or professional passage (100–140 words) that relies on implicit logic. Questions test the candidate's ability to infer unstated conclusions based on the text.
+2. Structural Text Insertion: A cohesive passage containing structural numbered placeholders: [1], [2], [3], and [4]. Provide a target sentence to insert, requiring the candidate to identify the logically matching location.
+3. Grammar Focus (Band C): An advanced, formal passage (100–140 words) containing 3 distinct grammatical blank placeholders marked as (1), (2), and (3). Questions target these blanks testing Band C operations (Advanced Future Tenses, Past Future Variations, Modals + Perfect Infinitive, Complex Quantifier Agreement, Embedded Questions, Conditionals, Inversion, Wish vs. Hope, or Passive Shifts).
+
+- description: The full passage text. Put a new line by adding `\n` in "description" after each sentence in the passage to enhance readability.
+- audioUrl: MUST be strictly null.
+- questionDetails: Exactly 3 subquestions (or more up to subTotal) corresponding to the passage tasks.
+- choices: Provide 4 options per subquestion (1 correct answer with `isAnswer: 1`, 3 distractors with `isAnswer: 0`).
+
+CRITICAL PSYCHOMETRIC & JSON RULES:
+1. Do not use HTML formatting. Keep text fields as plain English strings.
+2. Every item in the choices array MUST have "isAnswer" (integer: 1 or 0) and "picUrl" (null) defined. Never use booleans (true/false) for "isAnswer".
+3. "level" MUST be set strictly as a raw integer: 4.
+4. "subTotal" MUST be set to match the number of subquestions in questionDetails (minimum 3).
+5. "category_id" MUST be set strictly to 3.
+6. "difficulty" must be a single float decimal value dynamically selected inside the requested range of 1.00 to 2.00 (Advanced challenge).
+7. "discrimination" must be a float dynamically selected inside the range of 1.20 to 1.60.
+8. "guessing" must be set strictly to 0.25.
+
+CRITICAL CHOICE SHUFFLING RULE:
+- Ensure the correct answer (`isAnswer: 1`) is randomly positioned among the 4 options for each subquestion.
+
+CRITICAL DUPLICATE AVOIDANCE:
+Do NOT generate any of these already existing texts, topics, or options:
+{avoid_list}
+
+[CRITICAL TEMPLATE CONTRACT]
+Output your response ONLY as an unquoted, valid raw JSON array containing exactly one item object matching this structure:
+[
+  {
+    "description": "The development of deep-sea exploration vehicles revolutionized marine biology.\n[1] Researchers could suddenly observe deep-water species in situ, rather than relying on damaged specimens hauled up by commercial deep-sea nets.\n[2] [INSERT CONTENT HERE] [3] These early submersibles were limited by fragile battery capacities that restricted operational dive windows to under two hours.\n[4]\n",
+    "picUrl": null,
+    "audioUrl": null,
+    "subTotal": 3,
+    "level": 4,
+    "difficulty": 1.35,
+    "discrimination": 1.45,
+    "guessing": 0.25,
+    "category_id": 3,
+    "questionDetails": [
+      {
+        "sequence": 1,
+        "description": "Sentence to Insert: \"However, unlocking these profound ecological depths came with severe mechanical constraints.\"\n\nWhere does this sentence best fit in the passage?",
+        "picUrl": null,
+        "audioUrl": null,
+        "choices": [
+          { "description": "Position [1]", "isAnswer": 0, "picUrl": null },
+          { "description": "Position [2]", "isAnswer": 0, "picUrl": null },
+          { "description": "Position [3]", "isAnswer": 1, "picUrl": null },
+          { "description": "Position [4]", "isAnswer": 0, "picUrl": null }
+        ]
+      },
+      {
+        "sequence": 2,
+        "description": "What can be inferred about early submersibles based on the text?",
+        "picUrl": null,
+        "audioUrl": null,
+        "choices": [
+          { "description": "Their operational capacity was hampered by technical limitations.", "isAnswer": 1, "picUrl": null },
+          { "description": "They were heavily financed by commercial deep-sea netting operations.", "isAnswer": 0, "picUrl": null },
+          { "description": "They allowed researchers to completely abandon laboratory observations.", "isAnswer": 0, "picUrl": null },
+          { "description": "Their battery failures led directly to the cancellation of marine programs.", "isAnswer": 0, "picUrl": null }
+        ]
+      },
+      {
+        "sequence": 3,
+        "description": "According to the passage, what advantage did deep-sea vehicles offer over commercial nets?",
+        "picUrl": null,
+        "audioUrl": null,
+        "choices": [
+          { "description": "They extended the time researchers could spend diving underwater.", "isAnswer": 0, "picUrl": null },
+          { "description": "They preserved the physical integrity of specimens for accurate study.", "isAnswer": 1, "picUrl": null },
+          { "description": "They lowered the overall economic investment required for marine exploration.", "isAnswer": 0, "picUrl": null },
+          { "description": "They automated the tracking of endangered migratory pathways.", "isAnswer": 0, "picUrl": null }
+        ]
+      }
+    ]
+  }
+]

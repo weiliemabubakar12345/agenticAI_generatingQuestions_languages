@@ -1,5 +1,8 @@
 # loc/prompt_loader.py
+# damida - 2026-11-24 - edit: GENQ_PROMPTS_OVERRIDE (revised copies of some templates in another folder; loc/prompts unchanged)
+# damida - 2026-11-05 - edit: path lookup moved to resolve_prompt_path (also used by template_contract)
 import logging
+import os
 from pathlib import Path
 from typing import Any, Dict, Optional
 
@@ -7,6 +10,35 @@ logger = logging.getLogger(__name__)
 
 # Root directory containing prompt template files
 PROMPTS_DIR = Path(__file__).parent / "prompts"
+
+
+def resolve_prompt_path(lang: str, filename: str) -> Path:
+    """Template file used for a language, with the Chinese aliases and the English fallback."""
+    lang_code = lang.lower()
+    # GENQ_PROMPTS_OVERRIDE: a folder with revised copies of SOME templates (same layout as loc/prompts); a file found there wins.
+    # The templates in loc/prompts stay untouched; every run that uses an override records it in its log line.
+    override = os.environ.get("GENQ_PROMPTS_OVERRIDE")
+    if override:
+        o = Path(override)
+        o = o if o.is_absolute() else Path(__file__).parent.parent / o
+        if (o / lang_code / filename).exists():
+            return o / lang_code / filename
+    prompt_path = PROMPTS_DIR / lang_code / filename
+
+    # Try Chinese aliases if zhs/zht/zh
+    if not prompt_path.exists() and lang_code in ["zhs", "zht", "zh"]:
+        for alias in ["zh", "zhs", "zht"]:
+            alt_path = PROMPTS_DIR / alias / filename
+            if alt_path.exists():
+                prompt_path = alt_path
+                break
+
+    # Fallback to English base prompt if language-specific prompt doesn't exist
+    if not prompt_path.exists():
+        logger.warning(f"⚠️ Prompt file missing at '{prompt_path}'. Falling back to default English prompt.")
+        prompt_path = PROMPTS_DIR / "en" / filename
+    return prompt_path
+
 
 def load_prompt_template(
     lang: str,
@@ -22,22 +54,7 @@ def load_prompt_template(
         topic: Target topic or theme.
         section: Target skill section mode ('listening', 'reading', 'auto')."""
         
-    lang_code = lang.lower()
-    target_filename = filename or f"level{level}.txt"
-    prompt_path = PROMPTS_DIR / lang_code / target_filename
-    
-    # Try Chinese aliases if zhs/zht/zh
-    if not prompt_path.exists() and lang_code in ["zhs", "zht", "zh"]:
-        for alias in ["zh", "zhs", "zht"]:
-            alt_path = PROMPTS_DIR / alias / target_filename
-            if alt_path.exists():
-                prompt_path = alt_path
-                break
-
-    # Fallback to English base prompt if language-specific prompt doesn't exist
-    if not prompt_path.exists():
-        logger.warning(f"⚠️ Prompt file missing at '{prompt_path}'. Falling back to default English prompt.")
-        prompt_path = PROMPTS_DIR / "en" / target_filename
+    prompt_path = resolve_prompt_path(lang, filename or f"level{level}.txt")
 
     if not prompt_path.exists():
         raise FileNotFoundError(f"❌ Prompt template file not found at '{prompt_path}'")
@@ -45,7 +62,7 @@ def load_prompt_template(
     try:
         with open(prompt_path, "r", encoding="utf-8") as f:
             template_content = f.read()
-            logger.info(f"📄 Loaded prompt template: '{prompt_path.relative_to(PROMPTS_DIR.parent)}'")
+            logger.info(f"📄 Loaded prompt template: '{prompt_path.relative_to(PROMPTS_DIR.parent) if prompt_path.is_relative_to(PROMPTS_DIR.parent) else prompt_path}'")
             return template_content
     except FileNotFoundError:
         logger.error(f"Prompt template not found: {prompt_path}")

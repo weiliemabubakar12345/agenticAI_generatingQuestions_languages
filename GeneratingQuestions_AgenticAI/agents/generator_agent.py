@@ -1,4 +1,6 @@
 # agents/generator_agent.py
+# damida - 2026-11-05 - edit: llm_client and format_mode are passed on to the level generator
+# damida - 2026-11-05 - edit: --retry-feedback passed through (optional, default off)
 import json
 import logging
 from pathlib import Path
@@ -29,7 +31,10 @@ class GeneratorAgent:
         section: str = "auto",
         output_dir: Optional[Path] = None,
         generate_audio: bool = True,
-        output_file: Optional[str] = None
+        output_file: Optional[str] = None,
+        llm_client=None,
+        format_mode: str = "schema",
+        retry_feedback: bool = False,
     ):
         self.lang = lang
         self.level = level
@@ -39,6 +44,9 @@ class GeneratorAgent:
         self.output_dir = Path(output_dir) if output_dir else OUTPUT_DIR
         self.generate_audio = generate_audio
         self.output_file = Path(output_file) if output_file else self.output_dir / f"{lang}_items.json"
+        self.llm_client = llm_client      # None: each level generator builds its own from .env
+        self.retry_feedback = retry_feedback
+        self.format_mode = format_mode    # schema | prompt | legacy (agents/level_generators/template_request.py)
 
     # --- 1. Deduplication Fingerprinting ---
     def get_item_fingerprint(self, item: Dict[str, Any]) -> str:
@@ -148,7 +156,7 @@ class GeneratorAgent:
 
         logger.info(f"📂 Loaded {len(existing_items)} existing items from {self.output_file.name}.")
 
-        generator = get_level_generator(level)
+        generator = get_level_generator(level, self.llm_client, self.format_mode, self.retry_feedback)
         total_generated: List[Dict[str, Any]] = []
         round_num = 1
 

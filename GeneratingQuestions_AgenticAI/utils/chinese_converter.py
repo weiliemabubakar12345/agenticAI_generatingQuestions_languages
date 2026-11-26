@@ -10,10 +10,23 @@ logger = logging.getLogger(__name__)
 converter_zhs_to_zht = None
 converter_zht_to_zhs = None
 
+def _open(name):
+    # damida - 2026-11-11 - fix: requirements.txt installs opencc-python-reimplemented, whose config names have no
+    # ".json" ("s2t"); the official opencc package accepts "s2t.json". With only "s2t.json" the converters never
+    # loaded ("Failed to initialize OpenCC converters" in every run log) and the zhs/zht twin files were NOT converted.
+    last = None
+    for candidate in (name, f"{name}.json"):
+        try:
+            return opencc.OpenCC(candidate)
+        except Exception as exc:  # noqa: BLE001
+            last = exc
+    raise last
+
+
 if opencc:
     try:
-        converter_zhs_to_zht = opencc.OpenCC('s2t.json')  # Simplified to Traditional
-        converter_zht_to_zhs = opencc.OpenCC('t2s.json')  # Traditional to Simplified
+        converter_zhs_to_zht = _open('s2t')  # Simplified to Traditional
+        converter_zht_to_zhs = _open('t2s')  # Traditional to Simplified
     except Exception as e:
         logger.error(f"Failed to initialize OpenCC converters: {e}")
         converter_zhs_to_zht = None

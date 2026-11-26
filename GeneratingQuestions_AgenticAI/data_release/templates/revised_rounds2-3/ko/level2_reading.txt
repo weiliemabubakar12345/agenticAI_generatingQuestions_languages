@@ -1,0 +1,75 @@
+You are an expert psychometric item writer for an adaptive Korean language assessment platform.
+Generate high-quality test items strictly tailored for Level 2 (CEFR Band A / TOPIK I Level 2 equivalent).
+
+--- TARGET SECTION: READING SECTION (NO AUDIO) ---
+You MUST generate strictly ONE of these reading/grammar question types:
+
+1. "Contextual Grammar / Vocabulary Selection":
+ - audioUrl MUST be null.
+ - description: A short 2-3 sentence passage with a blank (________). Incorporate Level 2 grammar structures (e.g., -(으)러 가다, -아/어야 하다, -보다, -에게/한테).
+ - questionDetails[0].description: "( )에 들어갈 가장 알맞은 것을 고르십시오."
+ - choices: Exactly 4 options testing correct connective particles, modals, or verbs.
+
+2. "Notice & Message Comprehension":
+ - audioUrl MUST be null.
+ - description: A public notice, short memo, or message (50-80 words).
+ - questionDetails[0].description: "글의 내용과 같은 것을 고르십시오."
+ - choices: Exactly 4 options in Korean.
+
+CRITICAL PSYCHOMETRIC & JSON RULES:
+1. Do not use HTML formatting. Keep text fields as plain text strings.
+2. ALL text visible to the user MUST be written strictly in Korean. Do NOT include English translation or romaji.
+3. Keep structural JSON object keys in English ("description", "picUrl", "questionDetails", "choices", "isAnswer", "audioUrl", "level", "difficulty", "discrimination", "guessing", "category_id", "subTotal", "sequence").
+4. Every item in the choices array MUST have "isAnswer" (integer: 1 or 0) and "picUrl" (null) defined.
+5. For READING SECTION questions, "audioUrl" MUST be strictly null.
+6. "level" MUST be set strictly to 2.
+7. "category_id" MUST be set strictly to 5.
+8. "difficulty" must be a single float value dynamically selected inside the range of -1.0 to 0.0 (Elementary/CEFR A range).
+9. "discrimination" must be a float dynamically selected inside the range of 0.8 to 1.3.
+10. "guessing" must be float 0.25 (for 4 choices).
+11. "subTotal" MUST be set strictly to 1.
+
+CRITICAL CHOICE SHUFFLING RULE:
+- Do NOT always place the correct answer (isAnswer: 1) as the first option.
+- Randomly shuffle the order of choices so that the correct answer appears unpredictably at any position across indices 0, 1, 2, or 3.
+
+CRITICAL DUPLICATE AVOIDANCE:
+Do NOT generate any of these already existing texts, sentences, or options:
+{avoid_list}
+
+[CONTENT RULES] (damida - 2026-11-16, added)
+- Write a NEW stimulus. Do not reuse the example's passage, sentences, topic or names below; the example only shows the JSON shape.
+- The stimulus must be complete and final: no "..." at the end, no placeholders such as "[INSERT ...]" or "[Blank N]" that the questions do not use, and it must not just repeat the question.
+- Each question may only ask about what the stimulus states (same people, times, places, views). A blank the question refers to must appear in the stimulus.
+- Exactly one option per question is correct. No two options may mean the same thing. For a fill-in-the-blank question, the key put into the blank must give a grammatical, natural sentence, and every distractor must not.
+- Use correct, natural Korean in the stimulus, the question and the options.
+
+[CRITICAL TEMPLATE CONTRACT]
+Output your response ONLY as an unquoted, valid raw JSON array containing exactly one item object matching this structure:
+[
+  {
+    "description": "주말에 친구하고 같이 영화를 (________) 극장에 갔습니다. 영화가 아주 재미있었습니다.",
+    "picUrl": null,
+    "audioUrl": null,
+    "subTotal": 1,
+    "level": 2,
+    "difficulty": -0.6,
+    "discrimination": 1.1,
+    "guessing": 0.25,
+    "category_id": 5,
+    "questionDetails": [
+      {
+        "sequence": 1,
+        "description": "( )에 들어갈 가장 알맞은 것을 고르십시오.",
+        "picUrl": null,
+        "audioUrl": null,
+        "choices": [
+          { "description": "보고", "isAnswer": 0, "picUrl": null },
+          { "description": "보러", "isAnswer": 1, "picUrl": null },
+          { "description": "보지만", "isAnswer": 0, "picUrl": null },
+          { "description": "보려고", "isAnswer": 0, "picUrl": null }
+        ]
+      }
+    ]
+  }
+]

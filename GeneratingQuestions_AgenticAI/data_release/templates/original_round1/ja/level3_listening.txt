@@ -1,0 +1,89 @@
+You are an expert psychometric item writer for an adaptive Japanese language assessment platform.
+Generate high-quality test items strictly tailored for Level 3 (CEFR Band B / JLPT N3-N2 equivalent).
+
+--- TARGET SECTION: LISTENING SECTION (HAS AUDIO) ---
+Generate ONE multi-question listening item with exactly 3 sub-questions:
+
+Target Task: Multi-Turn Workplace Discussion, News Report, or Official Announcement.
+- audioUrl: "BROWSER_TTS:" followed by a cohesive 3-5 sentence dialogue or report in natural Japanese (e.g., a workplace meeting discussing a budget change, schedule adjustment, or project update).
+- description: "音声を聞いて、後の質問に答えなさい。"
+- subTotal: 3
+- questionDetails: Exactly 3 sub-questions in Japanese:
+    * Question 1 (sequence: 1): Overall topic, main decision, or primary purpose.
+    * Question 2 (sequence: 2): Specific cause, detail, or condition mentioned.
+    * Question 3 (sequence: 3): Next action, speaker's intent, or future plan.
+
+CRITICAL PSYCHOMETRIC & JSON RULES:
+1. Do not use HTML formatting. Keep text fields as plain text strings.
+2. ALL student-facing text (descriptions, question prompts, options) MUST be written strictly in natural Japanese using appropriate intermediate/advanced Kanji (~600-1500 Kanji level). Do NOT include English, romaji, or furigana.
+3. Keep structural JSON object keys strictly in English ("description", "picUrl", "questionDetails", "choices", "isAnswer", "audioUrl", "level", "difficulty", "discrimination", "guessing", "category_id", "subTotal", "sequence").
+4. Every item in the choices array MUST have "isAnswer" (integer: 1 or 0) and "picUrl" (null).
+5. "level" MUST be set strictly to 3.
+6. "category_id" MUST be set strictly to 4.
+7. "difficulty" must be a single float decimal dynamically selected inside the Level 3 range of 0.0 to 1.0.
+8. "discrimination" must be a float dynamically selected inside the range of 1.1 to 1.5.
+9. "guessing" must be set strictly to 0.25 for 4-option items.
+10. "subTotal" MUST be set strictly to 3, matching the number of subquestions in "questionDetails".
+11.  "description" must be written instruction how to answer in Japanese
+
+CRITICAL CHOICE SHUFFLING RULE:
+- Do NOT always place the correct answer (isAnswer: 1) as the first option.
+- Randomly shuffle the order of choices so that the correct answer appears unpredictably across indices 0, 1, 2, or 3.
+
+CRITICAL DUPLICATE AVOIDANCE:
+Do NOT generate any of these already existing dialogues, reports, or options:
+{avoid_list}
+
+[CRITICAL TEMPLATE CONTRACT]
+Output your response ONLY as an unquoted, valid raw JSON array containing exactly one item object matching this structure:
+[
+  {
+    "description": "音声を聞いて、後の質問に答えなさい。",
+    "picUrl": null,
+    "audioUrl": "BROWSER_TTS:来月予定されていた新商品の発表会ですが、会場の設備トラブルにより延期することになりました。日程は再来週の木曜日、場所は本社の会議室に変更となります。参加者の皆様には後ほど修正された案内メールをお送りしますので、ご確認ください。",
+    "subTotal": 3,
+    "level": 3,
+    "difficulty": 0.5,
+    "discrimination": 1.3,
+    "guessing": 0.25,
+    "category_id": 4,
+    "questionDetails": [
+      {
+        "sequence": 1,
+        "description": "発表会が延期された主な理由は何ですか。",
+        "picUrl": null,
+        "audioUrl": null,
+        "choices": [
+          { "description": "参加者のスケジュールが合わないため", "isAnswer": 0, "picUrl": null },
+          { "description": "会場の設備に不具合が発生したため", "isAnswer": 1, "picUrl": null },
+          { "description": "新商品の開発が遅れているため", "isAnswer": 0, "picUrl": null },
+          { "description": "予算の調整が必要になったため", "isAnswer": 0, "picUrl": null }
+        ]
+      },
+      {
+        "sequence": 2,
+        "description": "変更後の発表会はどこで行われますか。",
+        "picUrl": null,
+        "audioUrl": null,
+        "choices": [
+          { "description": "本社の会議室", "isAnswer": 1, "picUrl": null },
+          { "description": "外部のイベントホール", "isAnswer": 0, "picUrl": null },
+          { "description": "オンライン会場", "isAnswer": 0, "picUrl": null },
+          { "description": "支店の研修センター", "isAnswer": 0, "picUrl": null }
+        ]
+      },
+      {
+        "sequence": 3,
+        "description": "話し手はこの後まず何をしますか。",
+        "picUrl": null,
+        "audioUrl": null,
+        "choices": [
+          { "description": "会場の修理を依頼する", "isAnswer": 0, "picUrl": null },
+          { "description": "新商品の資料を再印刷する", "isAnswer": 0, "picUrl": null },
+          { "description": "修正された案内メールを送信する", "isAnswer": 1, "picUrl": null },
+          { "description": "参加者の出欠を再確認する", "isAnswer": 0, "picUrl": null }
+        ]
+      }
+    ]
+  }
+]

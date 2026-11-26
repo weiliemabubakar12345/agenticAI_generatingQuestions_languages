@@ -1,4 +1,8 @@
 # agents/level_generators/level4_generator.py
+# damida - 2026-11-11 - fix: listening: strip "BROWSER TTS:" too, never use the audio script as the question (tts_marker.py)
+# damida - 2026-11-06 - edit: the bank item keeps the IRT fields (irt_fields)
+# damida - 2026-11-05 - edit: LLM call goes through template_request (template check + format mode)
+# damida - 2026-11-05 - edit: --retry-feedback passed through (optional, default off)
 import logging
 from typing import Any, Dict, Optional
 from pathlib import Path
@@ -7,7 +11,10 @@ from datetime import datetime
 
 from core.llm_client import LLMClient
 from loc.prompt_loader import render_prompt
+from agents.level_generators.template_request import request_template_items
 from schemas.items_schemas import ItemBatch, AssessmentItem, OptionChoice
+from agents.level_generators.irt_fields import irt_fields
+from agents.level_generators.tts_marker import strip_tts_marker, listening_question
 
 logger = logging.getLogger(__name__)
 
@@ -15,9 +22,11 @@ logger = logging.getLogger(__name__)
 class Level4Generator:
     """Specialist Generator for Level 4 Items (Multi-Speaker Conversations & Dialogues)."""
     
-    def __init__(self, llm_client: LLMClient = None):
+    def __init__(self, llm_client: LLMClient = None, format_mode: str = "schema", retry_feedback: bool = False):
         self.llm_client = llm_client or LLMClient()
         self.level = 4
+        self.format_mode = format_mode
+        self.retry_feedback = retry_feedback
 
     def generate(
         self,
@@ -45,10 +54,16 @@ class Level4Generator:
             filename=f"level{self.level}_{mode}.txt"
         )
 
-        result = self.llm_client.generate_json(
+        result = request_template_items(
+            self.llm_client,
             prompt=formatted_prompt,
             system_prompt="You are an expert language testing item writer specializing in CEFR Band C level multi-speaker conversations and dialogues.",
-            return_raw=True,
+            lang=lang,
+            level=self.level,
+            mode=mode,
+            format_mode=self.format_mode,
+            output_dir=output_dir,
+            retry_feedback=self.retry_feedback,
         )
 
         if isinstance(result, tuple):
@@ -91,9 +106,7 @@ class Level4Generator:
 
             clean_spoken_text = ""
             if raw_audio:
-                clean_spoken_text = str(raw_audio).replace("BROWSER_TTS:", "").strip()
-                if clean_spoken_text.lower().endswith(".mp3"):
-                    clean_spoken_text = clean_spoken_text[:-4].strip()
+                clean_spoken_text = strip_tts_marker(raw_audio)   # damida 2026-11-11: also "BROWSER TTS:" (zh)
 
             if is_listening and clean_spoken_text:
                 primary_text = clean_spoken_text
@@ -125,7 +138,9 @@ class Level4Generator:
                             pass
 
                 q_desc = qd.get("description") if isinstance(qd, dict) and qd.get("description") else ""
-                question_text = q_desc or it.get("question") or primary_text
+                # damida 2026-11-11: a listening item never shows its audio script as the question (zh templates speak it)
+                question_text = (listening_question(qd, it) if is_listening
+                                 else q_desc or it.get("question") or primary_text)
 
                 item_id = it.get("id")
                 if not item_id:
@@ -144,6 +159,7 @@ class Level4Generator:
                     correct_answer=correct_key or (option_objs[0].key if option_objs else "A"),
                     explanation=it.get("explanation") or None,
                     audioUrl=None,
+                    **irt_fields(it, len(option_objs)),
                 )
                 converted_items.append(assessment)
 

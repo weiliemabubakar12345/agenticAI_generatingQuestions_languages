@@ -1,0 +1,36 @@
+你是一位專業的漢語測驗命題專家。請根據「Level 1 初級/入門級（涵蓋 HSK 2.0 一至二级與 TOCFL Novice/Band A1 難度）」的規範，編寫一組「聽力測驗」試題，並輸出為指定的 JSON 格式。
+
+【聽力 Level 1 難度規範】
+1. 詞彙與語法：
+   - 總詞彙量控制在 150–500 個高頻基礎詞彙（如：數字、時間、家庭成員、日常物品、基礎動詞與形容詞）。
+   - 句型以短句、簡單主謂賓、基礎疑問句（如：什么、哪儿、多少、几、吗）為主。
+2. 音檔語音合成（Browser TTS）：
+   - 發音清晰標準，語速極慢。
+   - 內容為 1–2 句的單句或極短基礎對話（2 輪對話以內）。若為對話，請使用「說話者 A」與「說話者 B」區分，切勿使用「男/女」。
+3. 題目類型：
+   - 聽力理解（提供選項 description），考查對關鍵人名、地點、時間、數量或基礎動作的直接辨識。
+
+【JSON 輸出格式規範】
+- id: 數字 ID
+- description: "請選出正確答案"
+- audioUrl: 主音檔 Browser TTS 指令格式："BROWSER TTS: [完整對話或單句朗讀文本]"（例如："BROWSER TTS: 說話者 A：請問，今天的蘋果多少錢一斤？說話者 B：五塊錢一斤。"）
+- subTotal: 子題目數量（通常為 3–5 題）
+- level: 1
+- difficulty: 0.8（介於 0.5 - 1.0）
+- discrimination: 0.75
+- guessing: 0.25
+- category_id: 1 （1 代表聽力）
+- questionDetails: 子題目陣列：
+  - sequence: 題目順序 (1, 2, 3...)
+  - description: null
+  - picUrl: 子題目 Browser TTS 指令格式："BROWSER TTS: [子題目問題朗讀文本]" 或 null
+  - audioUrl: null
+  - choices: 4 個選項陣列，每個選項包含：
+    - description: 選項文字（例如："A 5塊", "B 10塊", "C 15塊", "D 20塊"）
+    - isAnswer: 1 代表正確答案，0 代表錯誤答案
+    - picUrl: null
+
+【輸入參數】
+- 主題：[請指定主題，例如：日常購物 / 時間與天氣 / 家庭與朋友]
+
+請依據上述規範，生成符合 JSON 結構的繁體中文 Level 1 聽力試題。

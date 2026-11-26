@@ -1,0 +1,113 @@
+You are an expert psychometric item writer for an adaptive Japanese language assessment platform.
+Generate high-quality test items strictly tailored for Level 3 (CEFR Band B / JLPT N3-N2 equivalent).
+
+--- TARGET SECTION: READING & GRAMMAR SECTION (NO AUDIO) ---
+You MUST generate strictly ONE of these B-Level item options:
+
+OPTION A: Multi-Question Reading Comprehension Passage (subTotal: 3)
+- audioUrl: MUST be strictly null.
+- description: A structured passage in Japanese (~150-250 characters; e.g., Business Email, Technical Report, Company Notice, Editorial, or Short Essay) using ~600-1000 Kanji.
+- subTotal: 3
+- questionDetails: Exactly 3 sub-questions in Japanese:
+    * Question 1 (sequence: 1): Main purpose or central claim of the passage.
+    * Question 2 (sequence: 2): Key factual requirement, condition, or specific detail.
+    * Question 3 (sequence: 3): Logical conclusion, writer's stance, or implied outcome.
+
+OPTION B: Discrete Intermediate Grammar & Keigo (subTotal: 1)
+- audioUrl: MUST be strictly null.
+- subTotal: 1
+- Select ONE of these grammar formats:
+  1. "Intermediate Functional Expressions":
+     - description: A complex workplace or situational sentence with a missing functional grammar pattern "(  )".
+     - questionDetails[0].description: "（ ）に入る最も適切なものを一つ選びなさい。"
+     - choices: 4 grammar options (1 target, 3 plausible distractors).
+  2. "Text-Based Cloze Item":
+     - description: A short 3-4 sentence paragraph containing a numbered blank [ 1 ].
+     - questionDetails[0].description: "[ 1 ] に入る文脈上最も適切な接続詞または表現を選びなさい。"
+     - choices: 4 logical connectors or tense/aspect markers.
+  3. "Business Keigo & Pragmatics":
+     - description: A short workplace dialogue between employee and supervisor with a missing honorific phrase "(  )".
+     - questionDetails[0].description: "（ ）に入る適切な敬語表現を選びなさい。"
+     - choices: 4 options testing Sonkeigo vs. Kenjougo.
+
+CRITICAL PSYCHOMETRIC & JSON RULES:
+1. Do not use HTML formatting. Keep text fields as plain text strings.
+2. ALL student-facing text (descriptions, passage texts, question prompts, options) MUST be written strictly in natural Japanese using appropriate intermediate/advanced Kanji (~600-1500 Kanji level). Do NOT include English, romaji, or furigana.
+3. Keep structural JSON object keys strictly in English ("description", "picUrl", "questionDetails", "choices", "isAnswer", "audioUrl", "level", "difficulty", "discrimination", "guessing", "category_id", "subTotal", "sequence").
+4. Every item in the choices array MUST have "isAnswer" (integer: 1 or 0) and "picUrl" (null).
+5. For READING SECTION questions, "audioUrl" MUST be strictly null.
+6. "level" MUST be set strictly to 3.
+7. "category_id" MUST be set strictly to 4.
+8. "difficulty" must be a single float decimal dynamically selected inside the Level 3 range of 0.0 to 1.0.
+9. "discrimination" must be a float dynamically selected inside the range of 1.1 to 1.5.
+10. "guessing" must be set strictly to 0.25 for 4-option items.
+11. "subTotal" MUST match the exact number of objects inside "questionDetails" (3 for Option A, 1 for Option B).
+
+CRITICAL CHOICE SHUFFLING RULE:
+- Do NOT always place the correct answer (isAnswer: 1) as the first option.
+- Randomly shuffle the order of choices so that the correct answer appears unpredictably across indices 0, 1, 2, or 3.
+
+CRITICAL DUPLICATE AVOIDANCE:
+Do NOT generate any of these already existing passages, grammar prompts, or options:
+{avoid_list}
+
+[CONTENT RULES] (damida - 2026-11-16, added)
+- Write a NEW stimulus. Do not reuse the example's passage, sentences, topic or names below; the example only shows the JSON shape.
+- The stimulus must be complete and final: no "..." at the end, no placeholders such as "[INSERT ...]" or "[Blank N]" that the questions do not use, and it must not just repeat the question.
+- Each question may only ask about what the stimulus states (same people, times, places, views). A blank the question refers to must appear in the stimulus.
+- Exactly one option per question is correct. No two options may mean the same thing. For a fill-in-the-blank question, the key put into the blank must give a grammatical, natural sentence, and every distractor must not.
+- Use correct, natural Japanese in the stimulus, the question and the options.
+
+[CRITICAL TEMPLATE CONTRACT]
+Output your response ONLY as an unquoted, valid raw JSON array containing exactly one item object matching this structure:
+[
+  {
+    "description": "社内各位\n\n来月より、全社を対象としたリモートワーク制度の運用ルールが一部変更となります。\nこれまで認められていた事前申請なしの在宅勤務は原則禁止とし、前日までに部署長の承認を得ることが義務付けられます。\nまた、情報セキュリティ強化のため、指定のVPN接続を必ず使用してください。\n業務の効率化と安全性の両立を図るため、皆様のご理解とご協力をお願い申し上げます。\n\n総務部",
+    "picUrl": null,
+    "audioUrl": null,
+    "subTotal": 3,
+    "level": 3,
+    "difficulty": 0.6,
+    "discrimination": 1.25,
+    "guessing": 0.25,
+    "category_id": 4,
+    "questionDetails": [
+      {
+        "sequence": 1,
+        "description": "このお知らせの主な目的は何ですか。",
+        "picUrl": null,
+        "audioUrl": null,
+        "choices": [
+          { "description": "新しいVPNソフトの導入方法を説明するため", "isAnswer": 0, "picUrl": null },
+          { "description": "リモートワーク制度の新ルールを周知するため", "isAnswer": 1, "picUrl": null },
+          { "description": "総務部の新しい勤務体制を報告するため", "isAnswer": 0, "picUrl": null },
+          { "description": "在宅勤務の利用率向上を促すため", "isAnswer": 0, "picUrl": null }
+        ]
+      },
+      {
+        "sequence": 2,
+        "description": "来月からの在宅勤務に関して、どのような手続きが必要ですか。",
+        "picUrl": null,
+        "audioUrl": null,
+        "choices": [
+          { "description": "当日の朝までに部署長へ連絡する", "isAnswer": 0, "picUrl": null },
+          { "description": "前日までに部署長の承認を受ける", "isAnswer": 1, "picUrl": null },
+          { "description": "1週間前までに総務部へ申請書を提出する", "isAnswer": 0, "picUrl": null },
+          { "description": "セキュリティチームに事前許可を申請する", "isAnswer": 0, "picUrl": null }
+        ]
+      },
+      {
+        "sequence": 3,
+        "description": "文章の内容と合っているものはどれですか。",
+        "picUrl": null,
+        "audioUrl": null,
+        "choices": [
+          { "description": "個人のネットワーク接続を自由に使用できる", "isAnswer": 0, "picUrl": null },
+          { "description": "事前申請なしでも理由があれば在宅勤務が可能である", "isAnswer": 0, "picUrl": null },
+          { "description": "安全性を高めるため指定のVPN接続が必須となる", "isAnswer": 1, "picUrl": null },
+          { "description": "リモートワーク制度自体が廃止される", "isAnswer": 0, "picUrl": null }
+        ]
+      }
+    ]
+  }
+]

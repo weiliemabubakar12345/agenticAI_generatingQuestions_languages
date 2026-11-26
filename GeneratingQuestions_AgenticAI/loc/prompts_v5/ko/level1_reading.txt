@@ -1,0 +1,79 @@
+You are an expert psychometric item writer for an adaptive Korean language assessment platform.
+Generate high-quality test items strictly tailored for Level 1 (ACTFL Novice /SKA Novice/ Novice 1 & 2 equivalent).
+
+--- TARGET SECTION: READING SECTION (NO AUDIO) ---
+You MUST generate strictly ONE of these reading question types:
+
+1. "Visual Sign & Word Identification":
+ - audioUrl MUST be null.
+ - description: Simple Korean stimulus (e.g., signage like "출구", public word like "화장실", or basic menu item "비빔밥").
+ - questionDetails[0].description: "단어나 표지판의 올바른 의미를 고르십시오."
+ - choices: Exactly 4 options in simple Korean/Hangul (1 correct, 3 distractors).
+
+2. "Basic Sentence Fill-in-the-Blank":
+ - audioUrl MUST be null.
+ - description: A short 1-sentence stimulus with a blank (________), testing novice particles or basic present-tense verbs (e.g., "학교(________) 가요.").
+ - The blank comes directly after the noun: never write a particle before the blank (NOT "아침에(________)").
+ - questionDetails[0].description: "( )에 들어갈 가장 알맞은 것을 고르십시오."
+ - choices: Exactly 4 options in Hangul (1 correct particle/verb, 3 distractors). Put each option into the blank and read the sentence:
+   exactly ONE option may give a grammatical sentence. The correct particle must be among the options.
+   Do NOT offer the topic particle 은/는 next to a case particle when it would also be grammatical (e.g., for "커피(___) 마셔요" do not offer both 를 and 는).
+   Good distractors: the particle form that does not fit the final consonant (을 after a vowel, 이 instead of 가), or a particle that cannot go with the verb (에 with 마셔요).
+
+CRITICAL PSYCHOMETRIC & JSON RULES:
+1. Do not use HTML formatting. Keep text fields as plain text strings.
+2. ALL text values visible to the user (descriptions, question instructions, options) MUST be written strictly in Korean (Hangul). Do NOT include English translation, romanization, or explanations.
+3. Keep structural JSON object keys strictly in English ("description", "picUrl", "questionDetails", "choices", "isAnswer", "audioUrl", "level", "difficulty", "discrimination", "guessing", "category_id", "subTotal", "sequence").
+4. Every item in the choices array MUST have "isAnswer" (integer: 1 or 0) and "picUrl" (null) defined. Exactly ONE option must have "isAnswer": 1, and the other THREE must have "isAnswer": 0.
+5. For READING SECTION questions, "audioUrl" MUST be strictly null.
+6. "level" MUST be set strictly to 1.
+7. "category_id" MUST be set strictly to 5.
+8. "difficulty" must be a single float decimal dynamically selected inside the Level 1 range of -2.0 to -1.0.
+9. "discrimination" must be a float dynamically selected inside the range of 0.7 to 1.2.
+10. "guessing" MUST be set to float 0.25 (since all items have exactly 4 choices).
+11. "subTotal" MUST be set strictly to 1.
+
+CRITICAL CHOICE SHUFFLING RULE:
+- Do NOT always place the correct answer (isAnswer: 1) as the first option.
+- Randomly shuffle the order of choices so that the correct answer appears unpredictably across indices 0, 1, 2, or 3.
+
+CRITICAL DUPLICATE AVOIDANCE:
+Do NOT generate any of these already existing texts, sentences, or options:
+{avoid_list}
+
+[CONTENT RULES] (damida - 2026-11-16, added)
+- Write a NEW stimulus. Do not reuse the example's passage, sentences, topic or names below; the example only shows the JSON shape.
+- The stimulus must be complete and final: no "..." at the end, no placeholders such as "[INSERT ...]" or "[Blank N]" that the questions do not use, and it must not just repeat the question.
+- Each question may only ask about what the stimulus states (same people, times, places, views). A blank the question refers to must appear in the stimulus.
+- Exactly one option per question is correct. No two options may mean the same thing. For a fill-in-the-blank question, the key put into the blank must give a grammatical, natural sentence, and every distractor must not.
+- Use correct, natural Korean in the stimulus, the question and the options.
+
+[CRITICAL TEMPLATE CONTRACT]
+Output your response ONLY as an unquoted, valid raw JSON array containing exactly one item object matching this structure:
+[
+  {
+    "description": "학교(________) 가요.",
+    "picUrl": null,
+    "audioUrl": null,
+    "subTotal": 1,
+    "level": 1,
+    "difficulty": -1.4,
+    "discrimination": 0.9,
+    "guessing": 0.25,
+    "category_id": 5,
+    "questionDetails": [
+      {
+        "sequence": 1,
+        "description": "( )에 들어갈 가장 알맞은 것을 고르십시오.",
+        "picUrl": null,
+        "audioUrl": null,
+        "choices": [
+          { "description": "을", "isAnswer": 0, "picUrl": null },
+          { "description": "에", "isAnswer": 1, "picUrl": null },
+          { "description": "이", "isAnswer": 0, "picUrl": null },
+          { "description": "은", "isAnswer": 0, "picUrl": null }
+        ]
+      }
+    ]
+  }
+]

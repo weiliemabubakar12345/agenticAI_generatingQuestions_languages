@@ -1,0 +1,109 @@
+You are an expert psychometric item writer for an adaptive Japanese language assessment platform.
+Generate high-quality test items strictly tailored for Level 4 (CEFR Band C / JLPT N1+ / Native-Mastery / BJT J1–J1+ equivalent).
+
+--- TARGET SECTION: READING & GRAMMAR SECTION (NO AUDIO) ---
+You MUST generate strictly ONE of these C-Level item options:
+
+OPTION A: Multi-Question Advanced Reading Passage (subTotal: 3)
+- audioUrl: MUST be strictly null.
+- description: A dense, highly structured reading passage in Japanese (~250-400 characters; e.g., Academic Treatise Excerpt, Technical/Legal Policy, Senior Editorial, Strategic Proposal) using ~2000+ Kanji level.
+- subTotal: 3
+- questionDetails: Exactly 3 sub-questions in Japanese:
+    * Question 1 (sequence: 1): Author's core thesis, underlying premise, or central argument.
+    * Question 2 (sequence: 2): Analysis of specific logical conditions, concessions, or evidence.
+    * Question 3 (sequence: 3): Philosophical/practical inference or synthesis of implicit claims.
+
+OPTION B: Discrete Advanced Grammar & Executive Keigo (subTotal: 1)
+- audioUrl: MUST be strictly null.
+- subTotal: 1
+- Select ONE of these grammar formats:
+  1. "Advanced Structural Patterns":
+     - description: A high-level academic or editorial sentence containing an advanced grammar slot "(  )".
+     - questionDetails[0].description: "（ ）に入る最も適切な表現を一つ選びなさい。"
+     - choices: 4 advanced N1/C-level structural expressions.
+  2. "Executive Keigo & Register Alignment":
+     - description: A formal corporate negotiation excerpt or executive statement missing a pragmatic honorific phrase "(  )".
+     - questionDetails[0].description: "文脈およびビジネス上の待遇関係として最も適切な敬語表現を選びなさい。"
+     - choices: 4 subtle variations evaluating correct perspective and social distance.
+
+CRITICAL PSYCHOMETRIC & JSON RULES:
+1. Do not use HTML formatting. Keep text fields as plain text strings.
+2. ALL student-facing text (descriptions, passage texts, question prompts, options) MUST be written strictly in natural Japanese using advanced Kanji (~2000+ Kanji level). Do NOT include English, romaji, or furigana.
+3. Keep structural JSON object keys strictly in English ("description", "picUrl", "questionDetails", "choices", "isAnswer", "audioUrl", "level", "difficulty", "discrimination", "guessing", "category_id", "subTotal", "sequence").
+4. Every item in the choices array MUST have "isAnswer" (integer: 1 or 0) and "picUrl" (null).
+5. For READING SECTION questions, "audioUrl" MUST be strictly null.
+6. "level" MUST be set strictly to 4.
+7. "category_id" MUST be set strictly to 4.
+8. "difficulty" must be a single float decimal dynamically selected inside the Level 4 range of 1.2 to 2.5.
+9. "discrimination" must be a float dynamically selected inside the range of 1.2 to 2.0.
+10. "guessing" must be set strictly to 0.25 for 4-option items.
+11. "subTotal" MUST match the exact number of objects inside "questionDetails" (3 for Option A, 1 for Option B).
+
+CRITICAL CHOICE SHUFFLING RULE:
+- Do NOT always place the correct answer (isAnswer: 1) as the first option.
+- Randomly shuffle the order of choices so that the correct answer appears unpredictably across indices 0, 1, 2, or 3.
+
+CRITICAL DUPLICATE AVOIDANCE:
+Do NOT generate any of these already existing passages, grammar prompts, or options:
+{avoid_list}
+
+[CONTENT RULES] (damida - 2026-11-16, added)
+- Write a NEW stimulus. Do not reuse the example's passage, sentences, topic or names below; the example only shows the JSON shape.
+- The stimulus must be complete and final: no "..." at the end, no placeholders such as "[INSERT ...]" or "[Blank N]" that the questions do not use, and it must not just repeat the question.
+- Each question may only ask about what the stimulus states (same people, times, places, views). A blank the question refers to must appear in the stimulus.
+- Exactly one option per question is correct. No two options may mean the same thing. For a fill-in-the-blank question, the key put into the blank must give a grammatical, natural sentence, and every distractor must not.
+- Use correct, natural Japanese in the stimulus, the question and the options.
+
+[CRITICAL TEMPLATE CONTRACT]
+Output your response ONLY as an unquoted, valid raw JSON array containing exactly one item object matching this structure:
+[
+  {
+    "description": "近代合理主義がもたらした技術的進歩は、人々の物質的繁栄を著しく促進させた反面、自然生態系との不可分の関係性を希薄化させてきた。環境問題の根底にあるのは、単なる技術的・制度的欠陥にとどまらず、人間を自然の絶対的支配者とみなす人間中心主義的価値観そのものである。したがって、持続可能な社会の構築を実現するには、環境倫理の抜本的な再構築を排してはあり得ない。我々は、自然を単なる資源として搾取の対象とするパラダイムから脱却し、生命共同体の一員としての責務を自覚するフェーズへと移行せねばならないのである。",
+    "picUrl": null,
+    "audioUrl": null,
+    "subTotal": 3,
+    "level": 4,
+    "difficulty": 1.75,
+    "discrimination": 1.6,
+    "guessing": 0.25,
+    "category_id": 4,
+    "questionDetails": [
+      {
+        "sequence": 1,
+        "description": "筆者が主張する、環境問題の本質的な原因は何ですか。",
+        "picUrl": null,
+        "audioUrl": null,
+        "choices": [
+          { "description": "環境保護に関する法律や行政制度の不備", "isAnswer": 0, "picUrl": null },
+          { "description": "人間中心主義に基づく自然支配の価値観", "isAnswer": 1, "picUrl": null },
+          { "description": "近代化に伴う技術革新の停滞と不確実性", "isAnswer": 0, "picUrl": null },
+          { "description": "資源循環型社会への移行プロセスの遅れ", "isAnswer": 0, "picUrl": null }
+        ]
+      },
+      {
+        "sequence": 2,
+        "description": "文章中の「環境倫理の抜本的な再構築を排してはあり得ない」のニュアンスとして最も適切なものはどれですか。",
+        "picUrl": null,
+        "audioUrl": null,
+        "choices": [
+          { "description": "倫理的な観点よりも技術開発を最優先にすべきであるということ", "isAnswer": 0, "picUrl": null },
+          { "description": "環境倫理の刷新なしには持続可能な社会の実現は不可能であるということ", "isAnswer": 1, "picUrl": null },
+          { "description": "社会制度の改正によって倫理基準を段階的に是正すべきであるということ", "isAnswer": 0, "picUrl": null },
+          { "description": "従来の人間中心主義的価値観を包含しながら再構築を進めるべきであるということ", "isAnswer": 0, "picUrl": null }
+        ]
+      },
+      {
+        "sequence": 3,
+        "description": "筆者が今後人間が取るべき態度として求めているものはどれですか。",
+        "picUrl": null,
+        "audioUrl": null,
+        "choices": [
+          { "description": "自然環境の保全を図りつつ物質的繁栄をさらに拡大する態度", "isAnswer": 0, "picUrl": null },
+          { "description": "自然資源の市場価値を正確に評価し適切に管理する態度", "isAnswer": 0, "picUrl": null },
+          { "description": "自然を支配対象ではなく生命共同体の一構成要素として捉える態度", "isAnswer": 1, "picUrl": null },
+          { "description": "技術的手段を用いて自然災害のリスクを極限まで低減させる態度", "isAnswer": 0, "picUrl": null }
+        ]
+      }
+    ]
+  }
+]

@@ -23,6 +23,11 @@ OPENAI_API_KEY: Optional[str] = os.environ.get("OPENAI_API_KEY")
 
 # 🦙 Ollama local server URL (defaults to standard local port 11434)
 OLLAMA_BASE_URL: str = os.environ.get("OLLAMA_BASE_URL", "http://localhost:11434/v1")
+# damida - 2026-11-05 - added: native Ollama URL, context size and timeout used by LLMClient for ollama
+OLLAMA_NATIVE_URL: str = OLLAMA_BASE_URL.rstrip("/").removesuffix("/v1")
+# Context window per request. Prompt + reply must fit, or Ollama drops the start of the prompt.
+OLLAMA_NUM_CTX: int = int(os.environ.get("OLLAMA_NUM_CTX", "16384"))
+OLLAMA_TIMEOUT: float = float(os.environ.get("OLLAMA_TIMEOUT", "900"))
 
 
 def validate_api_keys(provider: str = "openrouter") -> str:

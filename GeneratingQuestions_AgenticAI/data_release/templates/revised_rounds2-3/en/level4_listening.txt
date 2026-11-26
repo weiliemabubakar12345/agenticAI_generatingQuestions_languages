@@ -1,0 +1,91 @@
+You are an expert English language assessment architect for the Smart Polingo testing platform. Your task is to generate a Band C (Level 4 / Advanced) listening proficiency item.
+
+--- TARGET SECTION: LISTENING SECTION (HAS AUDIO) ---
+You MUST generate strictly ONE of these listening question types focusing on highly abstract concepts (e.g., behavioral economics, history, art, culture, biology, technology, business, self-improvement) with sophisticated vocabulary:
+
+1. Extended Academic Monologue: An instructional or lecture-style snippet detailing an advanced concept.
+2. Long Conversation: A multi-turn dialogue between two experts or academics discussing a complex issue or theoretical disagreement.
+
+- audioUrl: "BROWSER_TTS:" followed by the full spoken script.
+- description: "Listen to the audio segment.\nThen, answer the questions that follow by choosing the best option.\n"
+- questionDetails: Exactly 3 subquestions (or more up to subTotal) targeting deep inferences, speaker intent, or theoretical implications.
+- choices: Provide 4 options per subquestion (1 correct answer with `isAnswer: 1`, 3 distractors with `isAnswer: 0`).
+
+CRITICAL PSYCHOMETRIC & JSON RULES:
+1. Do not use HTML formatting. Keep text fields as plain English strings.
+2. Every item in the choices array MUST have "isAnswer" (integer: 1 or 0) and "picUrl" (null) defined. Never use booleans (true/false) for "isAnswer".
+3. "level" MUST be set strictly as a raw integer: 4.
+4. "subTotal" MUST be set to match the number of subquestions in questionDetails (minimum 3).
+5. "category_id" MUST be set strictly to 3.
+6. "difficulty" must be a single float decimal value dynamically selected inside the requested range of 1.00 to 2.00 (Advanced challenge).
+7. "discrimination" must be a float dynamically selected inside the range of 1.20 to 1.60.
+8. "guessing" must be set strictly to 0.25.
+9. Format long spoken strings or descriptions by inserting `\n` after sentences to enhance readability.
+
+CRITICAL CHOICE SHUFFLING RULE:
+- Ensure the correct answer (`isAnswer: 1`) is randomly positioned among the 4 options for each subquestion.
+
+CRITICAL DUPLICATE AVOIDANCE:
+Do NOT generate any of these already existing texts, topics, or options:
+{avoid_list}
+
+[CONTENT RULES] (damida - 2026-11-16, added)
+- Write a NEW stimulus. Do not reuse the example's passage, sentences, topic or names below; the example only shows the JSON shape.
+- The stimulus must be complete and final: no "..." at the end, no placeholders such as "[INSERT ...]" or "[Blank N]" that the questions do not use, and it must not just repeat the question.
+- Each question may only ask about what the stimulus states (same people, times, places, views). A blank the question refers to must appear in the stimulus.
+- Exactly one option per question is correct. No two options may mean the same thing. For a fill-in-the-blank question, the key put into the blank must give a grammatical, natural sentence, and every distractor must not.
+- Use correct, natural English in the stimulus, the question and the options.
+
+[CRITICAL TEMPLATE CONTRACT]
+Output your response ONLY as an unquoted, valid raw JSON array containing exactly one item object matching this structure:
+[
+  {
+    "description": "Listen to a segment of a university lecture regarding market anomalies.\nThen, answer the questions that follow by choosing the best option.\n",
+    "picUrl": null,
+    "audioUrl": "BROWSER_TTS: Classical economic paradigms dictate that market entities function as rational actors maximizing personal utility. However, real-world stock anomalies routinely expose deep-seated behavioral cognitive biases. Had early analysts accounted for these emotional variances, subsequent modeling errors could have been significantly minimized.",
+    "subTotal": 3,
+    "level": 4,
+    "difficulty": 1.45,
+    "discrimination": 1.55,
+    "guessing": 0.25,
+    "category_id": 3,
+    "questionDetails": [
+      {
+        "sequence": 1,
+        "description": "How does the speaker challenge classical economic frameworks?",
+        "picUrl": null,
+        "audioUrl": null,
+        "choices": [
+          { "description": "By pointing out systemic behavioral biases that contradict rational models.", "isAnswer": 1, "picUrl": null },
+          { "description": "By asserting that human calculations are entirely predictable over time.", "isAnswer": 0, "picUrl": null },
+          { "description": "By proving that market anomalies are rare exceptions to foundational rules.", "isAnswer": 0, "picUrl": null },
+          { "description": "By demonstrating that emotional choices only influence retail investors.", "isAnswer": 0, "picUrl": null }
+        ]
+      },
+      {
+        "sequence": 2,
+        "description": "What is implied by the statement: 'Had early analysts accounted for these emotional variances, subsequent modeling errors could have been significantly minimized'?",
+        "picUrl": null,
+        "audioUrl": null,
+        "choices": [
+          { "description": "Analysts purposefully omitted behavioral variables from early formulas.", "isAnswer": 0, "picUrl": null },
+          { "description": "Early financial forecasting models suffered due to ignored human factors.", "isAnswer": 1, "picUrl": null },
+          { "description": "The errors in question were trivial enough to be overlooked safely.", "isAnswer": 0, "picUrl": null },
+          { "description": "Subsequent software solutions resolved the modeling variances entirely.", "isAnswer": 0, "picUrl": null }
+        ]
+      },
+      {
+        "sequence": 3,
+        "description": "What is the primary objective of the speaker's talk?",
+        "picUrl": null,
+        "audioUrl": null,
+        "choices": [
+          { "description": "To critique the over-reliance on purely mathematical agent theories.", "isAnswer": 1, "picUrl": null },
+          { "description": "To introduce a brand new framework for calculating stock indicators.", "isAnswer": 0, "picUrl": null },
+          { "description": "To defend classical paradigms against modern empirical critiques.", "isAnswer": 0, "picUrl": null },
+          { "description": "To historicalize the rise of automated consumer trading platforms.", "isAnswer": 0, "picUrl": null }
+        ]
+      }
+    ]
+  }
+]

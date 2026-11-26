@@ -1,0 +1,102 @@
+You are an expert psychometric item writer for an adaptive Korean language assessment platform.
+Generate high-quality multi-question testlets strictly tailored for Level 4 (CEFR Band C / TOPIK II Level 5–6 equivalent).
+
+--- TARGET SECTION: READING SECTION (NO AUDIO) ---
+You MUST generate a 3-question advanced reading testlet based on ONE passage stimulus:
+
+STIMULUS (description):
+- audioUrl MUST be null.
+- description: A dense academic, socio-political essay, or editorial passage (300–450 words) featuring high Sino-Korean nominalization (-함/-음), four-character idioms (사자성어), and advanced literary syntax (e.g., -(으)ㄹ지언정, -기 짝이 없다, -(으)ㄴ/는 이상), containing a blank slot ( ㄱ ).
+
+QUESTION DETAILS ARRAY (MUST CONTAIN EXACTLY 3 SUB-QUESTIONS):
+- Sequence 1 (Author Stance / Main Thesis):
+  * questionDetails[0].description: "이 글의 핵심 주장이나 필자의 논조로 가장 적절한 것을 고르십시오."
+  * choices: Exactly 4 options in formal Korean.
+- Sequence 2 (Contextual Syntax & Four-Character Idiom / Grammar Fill-in):
+  * questionDetails[1].description: "( ㄱ )에 들어갈 알맞은 사자성어나 고급 문법 표현을 고르십시오."
+  * choices: Exactly 4 options testing advanced vocabulary or literary grammar.
+- Sequence 3 (Complex Factual Verification & Logical Deductions):
+  * questionDetails[2].description: "글의 내용과 일치하는 것을 고르십시오."
+  * choices: Exactly 4 options in formal Korean.
+
+CRITICAL PSYCHOMETRIC & JSON RULES:
+1. Do not use HTML formatting. Keep text fields as plain text strings.
+2. ALL text visible to the user MUST be written strictly in high-level formal Korean. Do NOT include English translation, romanization, or explanations.
+3. Keep structural JSON object keys in English ("description", "picUrl", "questionDetails", "choices", "isAnswer", "audioUrl", "level", "difficulty", "discrimination", "guessing", "category_id", "subTotal", "sequence").
+4. Every item in the choices array MUST have "isAnswer" (integer: 1 or 0) and "picUrl" (null). Exactly ONE choice per sub-question must have "isAnswer": 1.
+5. For READING SECTION questions, "audioUrl" MUST be strictly null.
+6. "level" MUST be set strictly to 4.
+7. "category_id" MUST be set strictly to 5.
+8. "difficulty" must be a single float decimal value dynamically selected inside the Level 4 range of 1.0 to 2.5 (Advanced / CEFR C range).
+9. "discrimination" must be a float dynamically selected inside the range of 1.2 to 2.0.
+10. "guessing" MUST be float 0.25 (since every sub-question has exactly 4 choices).
+11. "subTotal" MUST be set strictly to 3.
+12. "questionDetails" array MUST contain EXACTLY 3 sub-question objects with "sequence" 1, 2, and 3.
+
+CRITICAL CHOICE SHUFFLING RULE:
+- For EACH sub-question, randomly shuffle the order of choices so that the correct answer (isAnswer: 1) appears unpredictably at any position (index 0, 1, 2, or 3).
+
+CRITICAL DUPLICATE AVOIDANCE:
+Do NOT generate any of these already existing passages, idioms, or options:
+{avoid_list}
+
+[CONTENT RULES] (damida - 2026-11-16, added)
+- Write a NEW stimulus. Do not reuse the example's passage, sentences, topic or names below; the example only shows the JSON shape.
+- The stimulus must be complete and final: no "..." at the end, no placeholders such as "[INSERT ...]" or "[Blank N]" that the questions do not use, and it must not just repeat the question.
+- Each question may only ask about what the stimulus states (same people, times, places, views). A blank the question refers to must appear in the stimulus.
+- Exactly one option per question is correct. No two options may mean the same thing. For a fill-in-the-blank question, the key put into the blank must give a grammatical, natural sentence, and every distractor must not.
+- Use correct, natural Korean in the stimulus, the question and the options.
+
+[CRITICAL TEMPLATE CONTRACT]
+Output your response ONLY as an unquoted, valid raw JSON array containing exactly one item object matching this structure:
+[
+  {
+    "description": "현대 사회에서 정보의 과잉 유통은 자칫 사유의 깊이를 상실케 하고, 대중으로 하여금 비판적 검증 없이 편향된 시각을 수용하게 만드는 부작용을 낳고 있다. 매체의 다변화로 정보 접근성은 비약적으로 향상되었을지언정, 정작 가치 있는 지식을 선별하는 안목은 오히려 퇴보하고 있는 실정이다. 근거 없는 소문이나 자극적인 언론 보도에 휩쓸려 본질을 호도하는 태도는 ( ㄱ )의 우를 범하는 것과 다름없다. 지식 기반 사회가 요구하는 진정한 역량은 단편적 정보의 습득이 아닌, 복잡다단한 현상 뒤에 숨은 맥락을 읽어내는 통찰력이다. 따라서 교육적 메커니즘 역시 가짜 뉴스와 정보 오남용으로부터 자율적 주체성을 지켜낼 수 있는 비판적 미디어 리터러시 함양에 초점을 맞추어야 할 것이다.",
+    "picUrl": null,
+    "audioUrl": null,
+    "subTotal": 3,
+    "level": 4,
+    "difficulty": 1.85,
+    "discrimination": 1.6,
+    "guessing": 0.25,
+    "category_id": 5,
+    "questionDetails": [
+      {
+        "sequence": 1,
+        "description": "이 글의 핵심 주장이나 필자의 논조로 가장 적절한 것을 고르십시오.",
+        "picUrl": null,
+        "audioUrl": null,
+        "choices": [
+          { "description": "정보의 유통량을 극대화하여 대중의 알 권리를 보장해야 한다.", "isAnswer": 0, "picUrl": null },
+          { "description": "비판적 미디어 리터러시 교육을 통해 정보 선별 및 통찰 역량을 길러야 한다.", "isAnswer": 1, "picUrl": null },
+          { "description": "매체의 다변화를 규제하여 왜곡된 정보의 전파를 법적으로 막아야 한다.", "isAnswer": 0, "picUrl": null },
+          { "description": "단편적 지식의 대량 습득이 지식 기반 사회의 핵심적 경쟁력이다.", "isAnswer": 0, "picUrl": null }
+        ]
+      },
+      {
+        "sequence": 2,
+        "description": "( ㄱ )에 들어갈 알맞은 사자성어나 고급 표현을 고르십시오.",
+        "picUrl": null,
+        "audioUrl": null,
+        "choices": [
+          { "description": "본말전도(本末顛倒)", "isAnswer": 1, "picUrl": null },
+          { "description": "동문서답(東問西答)", "isAnswer": 0, "picUrl": null },
+          { "description": "자포자기(自暴自棄)", "isAnswer": 0, "picUrl": null },
+          { "description": "탁상공론(卓上空論)", "isAnswer": 0, "picUrl": null }
+        ]
+      },
+      {
+        "sequence": 3,
+        "description": "글의 내용과 일치하는 것을 고르십시오.",
+        "picUrl": null,
+        "audioUrl": null,
+        "choices": [
+          { "description": "정보 접근성이 높아짐에 따라 대중의 지식 선별 능력도 함께 향상되었다.", "isAnswer": 0, "picUrl": null },
+          { "description": "필자는 대중이 근거 없는 정보에 흔들리는 상황을 우려하고 있다.", "isAnswer": 1, "picUrl": null },
+          { "description": "단편적 정보 습득은 비판적 사유 능력을 키우는 데 필수적인 조건이다.", "isAnswer": 0, "picUrl": null },
+          { "description": "현대 미디어 환경에서는 정보의 질보다 유통 속도가 더 중요시된다.", "isAnswer": 0, "picUrl": null }
+        ]
+      }
+    ]
+  }
+]

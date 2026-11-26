@@ -51,6 +51,13 @@ CRITICAL DUPLICATE AVOIDANCE:
 Do NOT generate any of these already existing passages, grammar prompts, or options:
 {avoid_list}
 
+[CONTENT RULES] (damida - 2026-11-16, added)
+- Write a NEW stimulus. Do not reuse the example's passage, sentences, topic or names below; the example only shows the JSON shape.
+- The stimulus must be complete and final: no "..." at the end, no placeholders such as "[INSERT ...]" or "[Blank N]" that the questions do not use, and it must not just repeat the question.
+- Each question may only ask about what the stimulus states (same people, times, places, views). A blank the question refers to must appear in the stimulus.
+- Exactly one option per question is correct. No two options may mean the same thing. For a fill-in-the-blank question, the key put into the blank must give a grammatical, natural sentence, and every distractor must not.
+- Use correct, natural Japanese in the stimulus, the question and the options.
+
 [CRITICAL TEMPLATE CONTRACT]
 Output your response ONLY as an unquoted, valid raw JSON array containing exactly one item object matching this structure:
 [

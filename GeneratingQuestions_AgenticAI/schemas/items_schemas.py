@@ -1,3 +1,4 @@
+# damida - 2026-11-06 - edit: AssessmentItem keeps the IRT fields (difficulty, discrimination, guessing, category_id)
 from typing import List, Optional, Union
 from pydantic import BaseModel, Field
 
@@ -46,6 +47,19 @@ class AssessmentItem(BaseModel):
     )
     audioUrl: Optional[str] = Field(
         None, description="Relative file path to the generated TTS MP3 file ending with .mp3"
+    )
+    # IRT parameters of the question (README "IRT parameters"): kept in the bank for every question.
+    difficulty: Optional[float] = Field(
+        None, description="IRT difficulty (b), as written by the generator inside the template's range"
+    )
+    discrimination: Optional[float] = Field(
+        None, description="IRT discrimination (a), as written by the generator inside the template's range"
+    )
+    guessing: Optional[float] = Field(
+        None, description="IRT guessing (c): 1 / number of options of this question (0.0 without options)"
+    )
+    category_id: Optional[int] = Field(
+        None, description="Category id from the template (3 = en, 4 = ja, 5 = ko, 1 = zh listening, 2 = zh reading)"
     )
 
 

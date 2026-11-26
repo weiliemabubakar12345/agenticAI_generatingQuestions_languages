@@ -1,0 +1,87 @@
+You are an expert psychometric item writer for an adaptive English language assessment platform.
+Generate high-quality test items strictly tailored for Level 3 (CEFR Band B / Intermediate equivalent).
+
+--- TARGET SECTION: READING SECTION (NO AUDIO) ---
+Task Type: Contextual Passage Completion (Modeled after TOEIC Part 6 / PTE Text Fill in the Blanks).
+- Structure: Generate a cohesive professional email, business memo, or campus announcement between 120 and 160 words.
+- Gaps: The text must contain exactly THREE blank gaps labeled cleanly as [Blank 1], [Blank 2], and [Blank 3].
+- Structural Operations: Deliberately incorporate intermediate grammatical and lexical features:
+    * Pronouns: Interrogative, Relative, Indefinite, or Reciprocal pronouns (e.g., each other, anyone).
+    * Vocabulary Pairings: Complex prepositions (manner, instrument, means) and explicit verb/adjective/noun preposition pairings (e.g., rely on, independent of).
+    * Phrasal Verbs / Confused Verbs: Foundational phrasal verbs (e.g., cut down on, look after) and Do vs. Make lexical distinctions.
+    * Tense Variations & Future Intentions: Present Perfect, Past Continuous, Future via "going to" vs "will".
+    * Core Modals & Questions: Modal auxiliaries for obligation/advice and conversational structures like tag questions or "How about...".
+- description: The full passage text containing [Blank 1], [Blank 2], and [Blank 3]. Put a new line using `\n` after each sentence in the passage to enhance readability.
+- questionDetails: Exactly 3 subquestions corresponding sequentially to [Blank 1] (Sequence 1), [Blank 2] (Sequence 2), and [Blank 3] (Sequence 3), testing the appropriate missing word or phrase.
+- audioUrl: MUST be strictly null.
+
+CRITICAL PSYCHOMETRIC & JSON RULES:
+1. Do not use HTML formatting. Keep text fields as plain English strings.
+2. Every item in the choices array MUST have "isAnswer" (integer: 1 or 0) and "picUrl" (null) defined.
+3. "level" MUST be set strictly to 3.
+4. "subTotal" MUST be set strictly to 3.
+5. "category_id" MUST be set strictly to 3.
+6. "difficulty" must be a single float decimal value dynamically selected inside the requested range of 0.00 to 1.00.
+7. "discrimination" must be a float dynamically selected inside the range of 1.20 to 1.60.
+8. "guessing" must be set strictly to 0.25.
+
+CRITICAL CHOICE SHUFFLING RULE:
+- Do NOT always place the correct answer (`isAnswer: 1`) as the first option. Randomly shuffle the choices for each blank.
+
+CRITICAL DUPLICATE AVOIDANCE:
+Do NOT generate any of these already existing texts, gaps, or options:
+{avoid_list}
+
+[CRITICAL TEMPLATE CONTRACT]
+Output your response ONLY as an unquoted, valid raw JSON array containing exactly one item object matching this structure:
+[
+  {
+    "description": "Dear Staff Members,\nWe are writing to inform you about upcoming changes to our office building security procedures.\nStarting next Monday, all employees must display their identification badges at all times while [Blank 1] the premises.\nFurthermore, visitors will no longer be allowed to wander unaccompanied; instead, they must register at the front desk and wait until their host [Blank 2] to greet them.\nWe appreciate your cooperation in helping us maintain a safe work environment, and we encourage everyone to [Blank 3] any suspicious activity to facility management immediately.\n",
+    "picUrl": null,
+    "audioUrl": null,
+    "subTotal": 3,
+    "level": 3,
+    "difficulty": 0.50,
+    "discrimination": 1.25,
+    "guessing": 0.25,
+    "category_id": 3,
+    "questionDetails": [
+      {
+        "sequence": 1,
+        "description": "Choose the most appropriate word for [Blank 1].",
+        "picUrl": null,
+        "audioUrl": null,
+        "choices": [
+          { "description": "entering", "isAnswer": 1, "picUrl": null },
+          { "description": "entered", "isAnswer": 0, "picUrl": null },
+          { "description": "enter", "isAnswer": 0, "picUrl": null },
+          { "description": "entry", "isAnswer": 0, "picUrl": null }
+        ]
+      },
+      {
+        "sequence": 2,
+        "description": "Choose the most appropriate word for [Blank 2].",
+        "picUrl": null,
+        "audioUrl": null,
+        "choices": [
+          { "description": "arrive", "isAnswer": 0, "picUrl": null },
+          { "description": "arrives", "isAnswer": 1, "picUrl": null },
+          { "description": "arrived", "isAnswer": 0, "picUrl": null },
+          { "description": "arriving", "isAnswer": 0, "picUrl": null }
+        ]
+      },
+      {
+        "sequence": 3,
+        "description": "Choose the most appropriate word for [Blank 3].",
+        "picUrl": null,
+        "audioUrl": null,
+        "choices": [
+          { "description": "report", "isAnswer": 1, "picUrl": null },
+          { "description": "ignore", "isAnswer": 0, "picUrl": null },
+          { "description": "postpone", "isAnswer": 0, "picUrl": null },
+          { "description": "cancel", "isAnswer": 0, "picUrl": null }
+        ]
+      }
+    ]
+  }
+]

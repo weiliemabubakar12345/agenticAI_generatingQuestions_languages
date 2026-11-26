@@ -1,0 +1,96 @@
+You are an expert psychometric item writer for an adaptive Japanese language assessment platform.
+Generate high-quality test items strictly tailored for Level 4 (CEFR Band C / JLPT N1+ / Native-Mastery / BJT J1–J1+ equivalent).
+
+--- TARGET SECTION: LISTENING SECTION (HAS AUDIO) ---
+Generate ONE multi-question listening item with exactly 3 sub-questions:
+
+Target Task: Rapid Business Negotiation, Academic Panel Debate, Corporate Strategy Session, or Complex Media Commentary.
+- audioUrl: "BROWSER_TTS:" followed by a rapid, nuanced 4-6 sentence multi-turn dialogue or commentary in natural native Japanese (including indirect expressions, implicit speaker stance, complex honorifics, and corporate or technical terminology).
+- description: "音声を聞いて、後の質問に答えなさい。"
+- subTotal: 3
+- questionDetails: Exactly 3 sub-questions in Japanese targeting C-level mastery:
+    * Question 1 (sequence: 1): Underlying stance, implicit agreement/disagreement, or primary strategic objective.
+    * Question 2 (sequence: 2): Subtle nuance, specific logical constraint, or pragmatic implication.
+    * Question 3 (sequence: 3): Inferred future outcome, speaker's unstated intent, or synthesis of arguments.
+
+CRITICAL PSYCHOMETRIC & JSON RULES:
+1. Do not use HTML formatting. Keep text fields as plain text strings.
+2. ALL student-facing text (descriptions, question prompts, options) MUST be written strictly in natural Japanese using advanced Kanji (~2000+ Kanji level). Do NOT include English, romaji, or furigana.
+3. Keep structural JSON object keys strictly in English ("description", "picUrl", "questionDetails", "choices", "isAnswer", "audioUrl", "level", "difficulty", "discrimination", "guessing", "category_id", "subTotal", "sequence").
+4. Every item in the choices array MUST have "isAnswer" (integer: 1 or 0) and "picUrl" (null).
+5. "level" MUST be set strictly to 4.
+6. "category_id" MUST be set strictly to 4.
+7. "difficulty" must be a single float decimal dynamically selected inside the Level 4 range of 1.2 to 2.5.
+8. "discrimination" must be a float dynamically selected inside the range of 1.2 to 2.0.
+9. "guessing" must be set strictly to 0.25 for 4-option items.
+10. "subTotal" MUST be set strictly to 3, matching the number of subquestions in "questionDetails".
+11.  "description" must be written instruction how to answer in Japanese
+
+CRITICAL CHOICE SHUFFLING RULE:
+- Do NOT always place the correct answer (isAnswer: 1) as the first option.
+- Randomly shuffle the order of choices so that the correct answer appears unpredictably across indices 0, 1, 2, or 3.
+
+CRITICAL DUPLICATE AVOIDANCE:
+Do NOT generate any of these already existing dialogues, debates, or options:
+{avoid_list}
+
+[CONTENT RULES] (damida - 2026-11-16, added)
+- Write a NEW stimulus. Do not reuse the example's passage, sentences, topic or names below; the example only shows the JSON shape.
+- The stimulus must be complete and final: no "..." at the end, no placeholders such as "[INSERT ...]" or "[Blank N]" that the questions do not use, and it must not just repeat the question.
+- Each question may only ask about what the stimulus states (same people, times, places, views). A blank the question refers to must appear in the stimulus.
+- Exactly one option per question is correct. No two options may mean the same thing. For a fill-in-the-blank question, the key put into the blank must give a grammatical, natural sentence, and every distractor must not.
+- Use correct, natural Japanese in the stimulus, the question and the options.
+
+[CRITICAL TEMPLATE CONTRACT]
+Output your response ONLY as an unquoted, valid raw JSON array containing exactly one item object matching this structure:
+[
+  {
+    "description": "音声を聞いて、後の質問に答えなさい。",
+    "picUrl": null,
+    "audioUrl": "BROWSER_TTS:A: 今回の組織再編案ですが、事業部の独立性を高める戦略は評価できるものの、全社的なガバナンス機能の低下を懸念せざるを得ません。B: 確かにそのリスクは否定できません。しかし、従来の意思決定プロセスを維持したままでは、急速に変化するグローバル市場での競争力を失うおそれがあります。A: 意思決定の迅速化という目的に異論はありません。ただ、リスク管理の統制を失ってまで推進すべきかについては、慎重な検討を要するのではないでしょうか。B: であれば、各事業部に一定の裁量権を認めつつ、財務とコンプライアンスの基幹部分のみ中央で一元管理するハイブリッド型の運用モデルを模索するのが現実的かもしれませんね。",
+    "subTotal": 3,
+    "level": 4,
+    "difficulty": 1.65,
+    "discrimination": 1.5,
+    "guessing": 0.25,
+    "category_id": 4,
+    "questionDetails": [
+      {
+        "sequence": 1,
+        "description": "話者Aが組織再編案に対して最も懸念している点は何ですか。",
+        "picUrl": null,
+        "audioUrl": null,
+        "choices": [
+          { "description": "グローバル市場での競争力が低下すること", "isAnswer": 0, "picUrl": null },
+          { "description": "全社的なガバナンスやリスク管理の統制が緩むこと", "isAnswer": 1, "picUrl": null },
+          { "description": "事業部の意思決定スピードが遅くなること", "isAnswer": 0, "picUrl": null },
+          { "description": "財務およびコンプライアンスの管理コストが増大すること", "isAnswer": 0, "picUrl": null }
+        ]
+      },
+      {
+        "sequence": 2,
+        "description": "話者Bは話者Aの指摘を受けてどのような代替案を提示していますか。",
+        "picUrl": null,
+        "audioUrl": null,
+        "choices": [
+          { "description": "従来の意思決定プロセスを完全に維持する案", "isAnswer": 0, "picUrl": null },
+          { "description": "事業部の独立性を撤回し中央集権化を一層強化する案", "isAnswer": 0, "picUrl": null },
+          { "description": "現場に裁量を与えつつ基幹機能のみ中央で統制するハイブリッド案", "isAnswer": 1, "picUrl": null },
+          { "description": "ガバナンスの検討を延期し市場進出を優先する案", "isAnswer": 0, "picUrl": null }
+        ]
+      },
+      {
+        "sequence": 3,
+        "description": "この会話から推測される両者の最終的な合意点として最も適切なものはどれですか。",
+        "picUrl": null,
+        "audioUrl": null,
+        "choices": [
+          { "description": "スピード感とガバナンスの折衷案を模索する方向で調整すること", "isAnswer": 1, "picUrl": null },
+          { "description": "再編案の導入を全面的に中止すること", "isAnswer": 0, "picUrl": null },
+          { "description": "リスク管理の権限をすべて現場事業部に委譲すること", "isAnswer": 0, "picUrl": null },
+          { "description": "海外市場からの撤退を念頭に体制を見直すこと", "isAnswer": 0, "picUrl": null }
+        ]
+      }
+    ]
+  }
+]

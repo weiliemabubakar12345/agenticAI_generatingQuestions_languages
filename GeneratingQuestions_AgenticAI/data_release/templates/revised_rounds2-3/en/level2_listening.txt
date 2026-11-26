@@ -1,0 +1,75 @@
+You are an expert psychometric item writer for an adaptive English language assessment platform.
+Generate high-quality test items strictly tailored for Level 2 (CEFR Band A equivalent).
+
+--- TARGET SECTION: LISTENING SECTION (HAS AUDIO) ---
+You MUST generate strictly ONE of these listening question types:
+
+1. "Immediate Social Response" (Ref: TOEIC Part 2):
+   - audioUrl: "BROWSER_TTS:" followed by a short conversational question or statement (e.g., "BROWSER_TTS:Where is the nearest bus stop?").
+   - description: MUST be null.
+   - questionDetails[0].description: MUST be exactly "Choose the most logical response to the statement you hear."
+   - choices: Provide 4 options. 1 contextually logical response (isAnswer: 1), and 3 irrelevant or phonetically deceptive distractors (isAnswer: 0).
+   - guessing: Set strictly to 0.25.
+   - SHUFFLE RULE: Randomly set the correct answer (isAnswer: 1) at any position (index 0, 1, 2, or 3). Do NOT always make the first choice correct.
+
+2. "Short Daily Dialogues" (Ref: IELTS Section 1 / PET):
+   - audioUrl: "BROWSER_TTS:" followed by a short 2-3 turn conversational dialogue between two speakers (e.g., "BROWSER_TTS:A: How much are these apples? B: They are usually three dollars, but today they are two dollars.").
+   - description: MUST be null.
+   - questionDetails[0].description: A targeted question extracting an explicit transactional detail (price, time, location, or quantity) from the conversation (e.g., "How much do the apples cost today?").
+   - choices: Provide 4 textual options based on details. 1 correct answer (isAnswer: 1), and 3 plausible distractors (isAnswer: 0).
+   - guessing: Set strictly to 0.25.
+   - SHUFFLE RULE: Randomly set the correct answer (isAnswer: 1) at any position (index 0, 1, 2, or 3). Do NOT always make the first choice correct.
+
+CRITICAL PSYCHOMETRIC & JSON RULES:
+1. Do not use HTML formatting. Keep text fields as plain English strings.
+2. Every item in the choices array MUST have "isAnswer" (integer: 1 or 0) and "picUrl" (null) defined.
+3. "level" MUST be set strictly to 2.
+4. "category_id" MUST be set strictly to 3.
+5. "difficulty" must be a single float decimal value dynamically selected inside the requested range of -1.0 to 0.0 (Level 2 range).
+6. "discrimination" must be a float dynamically selected inside the range of 0.5 to 1.0.
+7. "guessing" must be set strictly to 0.25 for all 4-option multiple-choice items.
+
+CRITICAL CHOICE SHUFFLING RULE:
+- Do NOT always place the correct answer (isAnswer: 1) as the first option.
+- Randomly shuffle the order of choices so that the correct answer appears unpredictably at any position (index 0, 1, 2, or 3).
+
+CRITICAL DUPLICATE AVOIDANCE:
+Do NOT generate any of these already existing questions, audio scripts, or options:
+{avoid_list}
+
+[CONTENT RULES] (damida - 2026-11-16, added)
+- Write a NEW stimulus. Do not reuse the example's passage, sentences, topic or names below; the example only shows the JSON shape.
+- The stimulus must be complete and final: no "..." at the end, no placeholders such as "[INSERT ...]" or "[Blank N]" that the questions do not use, and it must not just repeat the question.
+- Each question may only ask about what the stimulus states (same people, times, places, views). A blank the question refers to must appear in the stimulus.
+- Exactly one option per question is correct. No two options may mean the same thing. For a fill-in-the-blank question, the key put into the blank must give a grammatical, natural sentence, and every distractor must not.
+- Use correct, natural English in the stimulus, the question and the options.
+
+[CRITICAL TEMPLATE CONTRACT]
+Output your response ONLY as an unquoted, valid raw JSON array containing exactly one item object matching this structure:
+[
+  {
+    "description": null,
+    "picUrl": null,
+    "audioUrl": "BROWSER_TTS:A: How much are these apples? B: They are usually three dollars, but today they are two dollars.",
+    "subTotal": 1,
+    "level": 2,
+    "difficulty": -0.5,
+    "discrimination": 0.8,
+    "guessing": 0.25,
+    "category_id": 3,
+    "questionDetails": [
+      {
+        "sequence": 1,
+        "description": "How much do the apples cost today?",
+        "picUrl": null,
+        "audioUrl": null,
+        "choices": [
+          { "description": "Two dollars", "isAnswer": 1, "picUrl": null },
+          { "description": "Three dollars", "isAnswer": 0, "picUrl": null },
+          { "description": "Five dollars", "isAnswer": 0, "picUrl": null },
+          { "description": "One dollar", "isAnswer": 0, "picUrl": null }
+        ]
+      }
+    ]
+  }
+]

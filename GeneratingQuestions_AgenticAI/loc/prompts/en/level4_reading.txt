@@ -29,11 +29,18 @@ CRITICAL DUPLICATE AVOIDANCE:
 Do NOT generate any of these already existing texts, topics, or options:
 {avoid_list}
 
+[CONTENT RULES] (damida - 2026-11-16, added)
+- Write a NEW stimulus. Do not reuse the example's passage, sentences, topic or names below; the example only shows the JSON shape.
+- The stimulus must be complete and final: no "..." at the end, no placeholders such as "[INSERT ...]" or "[Blank N]" that the questions do not use, and it must not just repeat the question.
+- Each question may only ask about what the stimulus states (same people, times, places, views). A blank the question refers to must appear in the stimulus.
+- Exactly one option per question is correct. No two options may mean the same thing. For a fill-in-the-blank question, the key put into the blank must give a grammatical, natural sentence, and every distractor must not.
+- Use correct, natural English in the stimulus, the question and the options.
+
 [CRITICAL TEMPLATE CONTRACT]
 Output your response ONLY as an unquoted, valid raw JSON array containing exactly one item object matching this structure:
 [
   {
-    "description": "The development of deep-sea exploration vehicles revolutionized marine biology.\n[1] Researchers could suddenly observe deep-water species in situ, rather than relying on damaged specimens hauled up by commercial deep-sea nets.\n[2] [INSERT CONTENT HERE] [3] These early submersibles were limited by fragile battery capacities that restricted operational dive windows to under two hours.\n[4]\n",
+    "description": "The development of deep-sea exploration vehicles revolutionized marine biology.\n[1] Researchers could suddenly observe deep-water species in situ, rather than relying on damaged specimens hauled up by commercial deep-sea nets.\n[2] Their footage revealed feeding and courtship behaviours that no preserved specimen could show.\n[3] These early submersibles were limited by fragile battery capacities that restricted operational dive windows to under two hours.\n[4]\n",
     "picUrl": null,
     "audioUrl": null,
     "subTotal": 3,
