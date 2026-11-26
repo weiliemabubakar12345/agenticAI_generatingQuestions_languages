@@ -6,9 +6,9 @@ An agentic item-generation pipeline for a multi-language assessment platform (Ja
 
 ## Pipeline
 
-![Overall pipeline: generator, validator, review gate, audio, output](GeneratingQuestions_AgenticAI/docs/pipeline_flow.jpg)
+![Pipeline from the paper: generator, validator, review gate, duplicate check, audio, item bank, and human evaluation](GeneratingQuestions_AgenticAI/docs/pipeline_flow.png)
 
-*Solid = built. Dashed = planned. Blue = validator. Orange = human review.*
+*Solid = built and used for the main results. Dashed blue = revised validator tested on Round 3. Dashed orange and grey = human steps: blind surveys have been carried out; the review queue has not. Audio synthesis was off in the experiments.*
 
 What is built and what is not:
 
@@ -204,7 +204,7 @@ GeneratingQuestions_AgenticAI/
 │   └── check_*.py, review_*.py, sweep_validators.py, analyze_items.py, probe_model.py
 │
 ├── data/vocab/                 # Word lists (built locally, not in git) + overrides.csv (in git)
-├── docs/pipeline_flow.jpg      # The pipeline diagram above
+├── docs/pipeline_flow.png      # The pipeline diagram above
 └── output/                     # Generated items and audio (not in git)
 ```
 
