@@ -1,293 +1,239 @@
 # Adaptive Test Item Generator Agent
 
-An agentic item-generation pipeline for a multi-language assessment platform (Japanese, Korean, English, Chinese). A level generator asks an LLM for test items from language-specific prompt templates, a **validator** checks that each item really matches its target level, items the validator is unsure about are held for a human, and listening items are turned into audio with Edge-TTS.
+A language-assessment item generator for English, Japanese, Korean, Simplified Chinese, and Traditional Chinese. The system uses language- and level-specific templates to generate reading and listening questions, checks their output format, and optionally validates their content before adding them to an item bank.
 
----
+The project supports four target levels, configurable language models, vocabulary checks, independent solving, review queues, and text-to-speech audio. It also includes evaluation tools and the released data used in the accompanying paper.
 
 ## Pipeline
 
-![Pipeline from the paper: generator, validator, review gate, duplicate check, audio, item bank, and human evaluation](GeneratingQuestions_AgenticAI/docs/pipeline_flow.png)
+![Item-generation pipeline from the paper](GeneratingQuestions_AgenticAI/docs/pipeline_flow.png)
 
-*Solid = built and used for the main results. Dashed blue = revised validator tested on Round 3. Dashed orange and grey = human steps: blind surveys have been carried out; the review queue has not. Audio synthesis was off in the experiments.*
+Solid components are implemented and used for the paper's main results. The dashed blue component is the revised validator's blind level guess, tested on Round 3. Dashed orange and grey components represent human steps: the blind surveys have been carried out; the operator review workflow has not. Audio synthesis is implemented but was disabled in the experiments.
 
-What is built and what is not:
+With validation enabled, an item passes through these stages:
 
-| Step | Status |
-| --- | --- |
-| Input, prompts, `GeneratorAgent` and level generators (L1-L4), schema check, Edge-TTS audio, JSON output | Built (`python main.py ...`) |
-| Validator (word-list code gate + LLM reviewer) and review gate with `review_queue.json` | Built (`python main.py --validate ...`) |
-| Word-list grounding of the generator (seeds drawn from the list, distractors kept inside the band) | Planned |
-| Operator review screen (approve / edit / reject items in `review_queue.json`) | Planned |
-| Separate duplicate-checker agent | Planned. Today duplicates are skipped by an exact fingerprint check inside `GeneratorAgent` |
+1. **Request and generation.** Select a language, target level, section, and number of items. The generator fills the appropriate template. In the checked format modes, invalid replies are retried up to three attempts.
+2. **Rule checks.** Detect structural and language faults, such as placeholders, incomplete passages, missing blanks, inconsistent names, or invalid options. Depending on the fault, reject the item or hold it for review.
+3. **Vocabulary code gate.** Look up words and readings in the configured level lists. Give the reviewer vocabulary facts independently of its own judgment.
+4. **LLM reviewer.** Check the stimulus, question, options, language, and target level. The default prompt hides the answer key and asks the reviewer to solve the item; code compares its answer with the key.
+5. **Additional validation.** Run the blind solver, and, when selected, revised level checks, a blind level guess, or a language judge.
+6. **Review gate.** Hold uncertain items in `review_queue.json`. Rejected items are counted and excluded from the bank.
+7. **Duplicate check and audio.** Skip items whose text, question, and options match an existing fingerprint. Synthesize audio for listening items when audio is enabled; reading items need no audio.
+8. **Item bank.** Save items that pass. When audio is enabled, listening items whose audio generation fails are held for review.
 
----
+Without `--validate`, generation still uses the template-format checks, item schema, duplicate filtering, and optional audio, but skips content validation.
 
-## How the validator works
+## Quick start
 
-The validator answers one question for every generated item: **does this item fit the level it claims?** It never writes items, and it never reports a confidence number made up by the model. Instead it combines two independent opinions and treats disagreement as the signal for a human to look.
-
-### 1. Code gate (`validator/vocab.py`)
-
-For single words and short phrases the code looks the word up in a word list and compares its level with the band of the requested project level (`LEVEL_BANDS`):
-
-| Project level | en (CEFR) | ja (JLPT) | ko (TOPIK) | zh (TOCFL) |
-| --- | --- | --- | --- | --- |
-| L1 | below A1 | below N5 | below TOPIK 1 | Novice 1-2 (below Band A) |
-| L2 | A1-A2 | N5-N4 | TOPIK 1-2 | Band A (levels 1-2) |
-| L3 | B1-B2 | N3-N2 | TOPIK 3-4 | Band B (levels 3-4) |
-| L4 | C1-C2 | N1 | TOPIK 5-6 | Band C (level 5) |
-
-L1 and L2 follow the supervisor's instruction (L1 = below the standard scale, L2 = its first two levels; Chinese uses the TOCFL list he supplied). English L1/L2 follow the same pattern but were not confirmed. **Limit:** there is no word list below N5 / TOPIK 1 / A1, so for L1 the gate can only flag words *above* the lowest level; it cannot tell a "below N5" word from an N5 word. Chinese is the exception, because TOCFL has real Novice 1-2 lists.
-
-The result is one flag:
-
-| Flag | Meaning |
-| --- | --- |
-| `ok` | The word's level lies inside the band |
-| `above_level` | The word is harder than the band (too hard for this level) |
-| `below_level` | The word is easier than the band (too easy) |
-| `unknown` | The word is not in the list. The lists are incomplete, so this is "no opinion", not "wrong" |
-| `unavailable` | No word list is installed for this language (see *Word lists* below) |
-
-The bands are a proposal derived from the level names in `loc/prompts`. They are not confirmed by a teacher. Corrections for individual words go in `data/vocab/overrides.csv`.
-
-### 2. LLM reviewer (`validator/evaluator.py`)
-
-A second LLM call reads the item **together with the code gate's facts** and returns `accept` or `reject` plus a reason and feedback. The reviewer judges what code cannot: is the stimulus natural, are the distractors plausible, is exactly one option defensible. Where the code flag says the word is above or below level, the reviewer is told to respect it.
-
-- Prompts live in `validator/prompts/<lang>/level1_evaluate.txt` (en, ja, ko) and `validator/prompts/evaluate_generic.txt` (Chinese).
-- Only a level-1 prompt exists. For levels 2-4 the same prompt is reused and the level is named in it (`LEVEL_LABELS` in `agents/validated_agent.py`).
-- By default the reviewer is **the same model that generated the item**, which causes self-assessment bias. Use `--evaluator-model` to review with a different model.
-
-### 3. Review gate
-
-An item is held for the operator, instead of being banked or silently dropped, when any of these is true:
-
-| Reason | Trigger |
-| --- | --- |
-| `reviewer_error` | The reviewer call failed or returned something unusable |
-| `reviewer_ignored_code_fact` | The reviewer accepted an item the code flagged `above_level` or `below_level` |
-| `audio_failed` | A listening item passed validation but its audio could not be generated |
-
-The reason `word_not_in_list` is recorded in the log but does not hold the item, because that would queue most phrases and sentences. A second word list (`sources_disagree`) exists in the code but is **switched off**: `SECONDARY` in `validator/vocab.py` is empty, because two lists define levels differently and that made results hard to read.
-
-### 4. What happens to one item (`agents/validated_agent.py`)
-
-```
-generate one item
-  -> validate (code gate + reviewer)
-  -> reviewer rejected?     discard, and count the rejection
-  -> needs review?          append to review_queue.json, do not bank
-  -> duplicate?             skip (fingerprint check against the bank)
-  -> listening item?        generate audio (only now, so held items cost no synthesis)
-  -> audio failed?          hold with reason audio_failed
-  -> bank                   write to {lang}_items.json
-```
-
-Details worth knowing:
-
-- One item is generated per round. Rejections use up rounds, so the cap is `max(10, count x 4)` rounds.
-- Everything is written to disk after every round, so an interrupted run loses nothing.
-- The run stops after 3 consecutive generator failures, so a dead LLM endpoint does not spin until the round cap.
-- `ValidatedGeneratorAgent` is a subclass of `GeneratorAgent`. The original generator is not modified, and `main.py` without `--validate` behaves as before.
-
-### 5. Outputs (in `--output-dir`)
-
-| File | Content |
-| --- | --- |
-| `{lang}_items.json` | The bank: items that passed |
-| `review_queue.json` | Held items with their reasons, for the operator |
-| `validation_log.json` | Every verdict, the vocabulary flag, and the run statistics |
-
-### 6. Run it
+Use Python 3.9 or later. Run the CLI from `GeneratingQuestions_AgenticAI/` so the commands below resolve correctly.
 
 ```bash
-# real run
-python main.py --validate --lang en --level 1 --count 10 --topic daily_life --output-dir ./output
-
-# test the validator without audio
-python main.py --validate --lang en --level 1 --count 3 --section listening --no-audio --output-dir ./exp/validate_test
-
-# test the whole flow with stubs: no LLM, no TTS
-python main.py --validate --dry-run --lang en --level 1 --count 4 --output-dir ./exp/validate_dry
+git clone https://github.com/weiliemabubakar12345/agenticAI_generatingQuestions_languages.git
+cd agenticAI_generatingQuestions_languages/GeneratingQuestions_AgenticAI
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
 ```
 
-Use a fresh `--output-dir` for each test: an existing bank makes new items count as duplicates.
-
-| Flag | Effect |
-| --- | --- |
-| `--validate` | Turn the validator and review gate on |
-| `--no-vocab` | Skip the word-list code gate (the reviewer gets no vocabulary facts) |
-| `--no-review-gate` | Bank unsure items instead of holding them |
-| `--evaluator-model NAME` | Use a different model for the reviewer |
-| `--dry-run` | Stub generator and reviewer (flow test only) |
-
-### 7. Word lists
-
-One list per language, stored in `data/vocab/` (uploaded to the repository at the supervisor's request). **Licence warning:** the licences of the Re-RIGHT and JLPT sources have not been verified (see `tools/fetch_vocab.py`); the TOCFL list is the supervisor's file. To rebuild the lists:
+### Check the pipeline without external services
 
 ```bash
-pip install -r requirements.txt
-python tools/fetch_vocab.py                                   # en, ko (Re-RIGHT), ja (elzup JLPT) -> data/vocab/
-python tools/build_zh_list.py                                                                  # zh, step 1: HSK-based list (zh_project.csv, MIT source)
-python tools/build_zh_tocfl.py data/vocab/source/tocfl_wordlist_20240923.xlsx data/vocab/zh_tocfl.csv --hsk data/vocab/zh_project.csv   # zh, step 2: TOCFL + HSK-only words
+python main.py --validate --dry-run --provider ollama \
+  --lang en --level 1 --count 4 --no-audio \
+  --output-dir output/dry_run
 ```
 
-| Language | Source |
-| --- | --- |
-| en | Re-RIGHT list (derived from the English Vocabulary Profile), CEFR A1-C2 |
-| ja | `elzup/jlpt-word-list`, JLPT N5-N1, with readings |
-| ko | Re-RIGHT list (NIKL), TOPIK 1-6 |
-| zh | `zh_tocfl.csv` = the supervisor's TOCFL 2.0 list (7 levels: Novice 1-2, Levels 1-5; Traditional, with Simplified added by OpenCC) **plus** the words that only the HSK-based list `zh_project.csv` has (7,338 entries, approved by the supervisor). Where a word is in both lists, the TOCFL level wins; variant forms of TOCFL words are skipped (73). HSK-only words get the TOCFL name of their project level (L1 = TOCFL-N2, L2 = TOCFL-2, L3 = TOCFL-4, L4 = TOCFL-5), so their levels follow the HSK mapping and were not reviewed by a teacher. 98% of them are L3/L4 The build writes three files in this order: `zht.csv` = the whole list in Traditional (TOCFL as it is written; HSK entries that exist only in Simplified are converted with OpenCC `s2tw`, 21 words, 15 of them also kept in their original spelling because `s2tw` can pick a rarer variant, e.g. 拐杖 to 柺杖); then `zhs.csv` = `zht.csv` converted to Simplified (OpenCC `t2s`, with `tw2s` deciding only 著/着, so 著急 becomes 着急 and 著名 stays). `zh_tocfl.csv` holds both and is what the tools use with `--lang zh`; the agent loads `zhs.csv` for `zhs` and `zht.csv` for `zht`. Known gaps: HSK words 熏陶 and 麻痹 are missing from both files, and the conversions were checked on the project's ground-truth items only, not by a native speaker |
+This uses stub generation and review, disables audio and the external solver, and requires no API key or running model server. It checks orchestration and output writing rather than model quality. Language rules are disabled for the stub content.
 
-`data/vocab/overrides.csv` holds hand-made corrections (for example こんにちは is N3 in the list but is taught on day one). Its seed rows are proposals and need a teacher's confirmation.
+### Configure a model provider
 
-Without the lists the validator still runs, but only as the LLM reviewer, and it prints a warning at the start.
+Create a local `.env` in `GeneratingQuestions_AgenticAI/`. For an Ollama installation with a model already available:
 
-### 8. What has been measured, and what has not
-
-> **Note:** every number below was measured with the earlier level mapping (L1 = N5 / A1 / TOPIK 1 / HSK 1-2, L2 = N4 / A2 / TOPIK 2 / HSK 3-4). The mapping has since changed (see the table in section 1) and the Chinese list is now TOCFL, so the sweeps must be re-run before these figures are quoted for ja, ko, zh or any L1/L2 claim.
-
-Experiments use `tools/sweep_bands.py`: every ground-truth word is claimed at each of the 4 levels, and the validator should accept only the true level. State as of 2026-10-13, 12B reviewer plus code gate, one run each:
-
-| Language | Wrong-level claims rejected | Correct-level claims accepted |
-| --- | --- | --- |
-| English (12 words, 48 calls) | 35/36 (the 1 miss was held by the review gate) | 9/12 |
-| Korean (8 words) | 24/24 | 8/8 |
-| Chinese (8 words) | 24/24 | 7/7 |
-
-Read these numbers with care:
-
-- **They show faithfulness to the word list, not accuracy.** For ko, zh and en the ground truth *is* the same list the code uses, so the code side is right by construction. Independent labels from a native speaker are still missing.
-- The three English false rejections were complaints about distractor quality, not word level. The reviewer's verdict mixes level and quality. Splitting it into two verdicts is the next planned change.
-- The test items and distractors were written by an AI and not checked by a native speaker.
-- Only word-level items were tested. For paragraphs and conversations (levels 3-4) the code gate mostly returns `unknown`, so the LLM reviewer carries the judgement there.
-- Choosing a different list changes the result: with an Oxford-based truth the English acceptance was 1/8.
-
----
-
-## Project directory structure
-
-```text
-GeneratingQuestions_AgenticAI/
-├── .env                        # Environment variables (API keys, endpoint, model)
-├── main.py                     # CLI entrypoint (add --validate for the validator)
-├── requirements.txt
-│
-├── agents/
-│   ├── generator_agent.py      # Coordinator: generate, dedupe, save
-│   ├── validated_agent.py      # GeneratorAgent + validator + review gate
-│   └── level_generators/       # level1..level4 generators
-│
-├── validator/                  # The validator
-│   ├── vocab.py                # Word-list code gate, LEVEL_BANDS
-│   ├── evaluator.py            # LLM reviewer and the review-gate rules
-│   ├── dry_run.py              # Stubs for --dry-run
-│   └── prompts/                # Reviewer prompts (en, ja, ko, generic)
-│
-├── core/
-│   ├── config.py               # API-key checks and default models per provider
-│   ├── llm_client.py           # LLM client (OpenAI-compatible: Groq, OpenRouter, OpenAI, Ollama)
-│   └── tts_engine.py           # Edge-TTS audio
-│
-├── loc/
-│   ├── prompt_loader.py        # Loads generator prompts
-│   ├── voice_config.py         # TTS voices per language
-│   └── prompts/                # Generator prompts: en, ja, ko, zhs, zht
-│
-├── schemas/items_schemas.py    # Pydantic models: AssessmentItem, ItemBatch
-├── utils/                      # audio_helper.py, chinese_converter.py
-│
-├── tools/                      # Experiments and word-list tooling
-│   ├── fetch_vocab.py, build_zh_tocfl.py   # build data/vocab/
-│   ├── sweep_bands.py          # does the validator detect the true level? (main experiment)
-│   └── check_*.py, review_*.py, sweep_validators.py, analyze_items.py, probe_model.py
-│
-├── data/vocab/                 # Word lists (built locally, not in git) + overrides.csv (in git)
-├── docs/pipeline_flow.png      # The pipeline diagram above
-└── output/                     # Generated items and audio (not in git)
+```dotenv
+DEFAULT_LLM_PROVIDER=ollama
+OLLAMA_BASE_URL=http://localhost:11434/v1
+OLLAMA_MODEL=qwen2.5:7b
+OLLAMA_NUM_CTX=16384
+OLLAMA_TIMEOUT=900
 ```
 
----
+For a hosted provider, select `openrouter`, `openai`, or `groq` and set the corresponding credential: `OPENROUTER_API_KEY`, `OPENAI_API_KEY`, or `GROQ_API_KEY` (`GROQ_TOKEN` is also accepted). Default models can be configured with `OPENROUTER_MODEL`, `OPENAI_MODEL`, or `GROQ_MODEL`. CLI options `--provider` and `--model` select the generator for an individual run.
 
-## CLI usage
+Keep `.env` local; it is ignored by Git.
+
+### Generate questions
 
 ```bash
-python main.py --lang <en|ja|ko|zhs|zht> --level <1|2|3|4> [--section <listening|reading|auto>] [--topic "<topic>"] [--count <n>] [--output-dir <dir>] [--no-audio] [--validate ...]
+# Generate reading questions without content validation or audio.
+python main.py --provider ollama --model qwen2.5:7b \
+  --lang en --level 2 --section reading --count 5 \
+  --no-audio --output-dir output/en_reading
+
+# Add rule checks, vocabulary checks, a reviewer, and a blind solver.
+python main.py --validate --provider ollama --model qwen2.5:7b \
+  --evaluator-model gemma3:12b \
+  --solver-provider ollama --solver-model gemma3:12b \
+  --lang en --level 2 --section reading --count 5 \
+  --no-audio --output-dir output/en_validated
 ```
 
-| Flag | Type | Description | Default |
-| --- | --- | --- | --- |
-| `--lang`, `-l` | string | Target language. Chinese is `zhs` (simplified) or `zht` (traditional). `--validate` supports en, ja, ko, zhs, zht | `en` |
-| `--level`, `-lvl` | int | 1: words/phrases, 2: short sentences, 3: paragraphs, 4: conversations | `1` |
-| `--section`, `-s` | string | `listening`, `reading`, or `auto` (balances the two) | `auto` |
-| `--topic`, `-t` | string | Topic or theme for the stimulus | `daily_life` |
-| `--count`, `-c` | int | Number of items to generate | `10` |
-| `--output-dir`, `-o` | path | Where JSON and audio are written | `./output` |
-| `--no-audio` | flag | Skip Edge-TTS audio | audio on |
-| `--validate` | flag | Validator and review gate (see above) | off |
+Each model named in these examples must be available on the selected server. Choose reviewer and solver models appropriate for the target language; reusing the generator for review introduces self-assessment bias.
 
-### Examples
+By default, a validated run requires a solver. You can configure it explicitly as above. If `ANTHROPIC_API_KEY` is set and no solver model is supplied, the CLI selects its configured Anthropic default (`claude-haiku-5-5`); install the optional `anthropic` package for that path. To deliberately run validation without a solver, pass `--no-solver`. A run with neither a configured solver nor that flag stops with an error.
+
+Omit `--no-audio` to enable Edge-TTS for listening items. Audio synthesis requires access to the TTS service. Use a fresh output directory when comparing experiments, since existing bank items affect duplicate detection.
+
+## Languages and target levels
+
+The supplied assessment templates and validator support `en`, `ja`, `ko`, `zhs`, and `zht`. Although the argument parser accepts additional language codes, those do not have the same supplied templates or validation support.
+
+The project levels describe increasing stimulus complexity:
+
+- **L1:** words and short phrases.
+- **L2:** short sentences.
+- **L3:** paragraphs.
+- **L4:** conversations.
+
+The vocabulary code gate uses the bands defined in `validator/vocab.py`:
+
+- **English:** L1 below A1 as a project target; L2 A1–A2; L3 B1–B2; L4 C1–C2.
+- **Japanese:** L1 below N5 as a project target; L2 N5–N4; L3 N3–N2; L4 N1.
+- **Korean:** L1 below TOPIK 1 as a project target; L2 TOPIK 1–2; L3 TOPIK 3–4; L4 TOPIK 5–6.
+- **Chinese:** L1 TOCFL Novice 1–2; L2 Band A; L3 Band B; L4 Band C. The code gate shares these bands across Simplified and Traditional Chinese and loads a separate word list for each script.
+
+These are project mappings, not calibrated equivalences between proficiency frameworks. The English, Japanese, and Korean lists do not distinguish vocabulary below their lowest listed level: for L1, the gate can flag harder vocabulary but cannot establish a below-scale level. Vocabulary alone also cannot establish an item's grammatical or reading difficulty.
+
+## Validation options
+
+### Rules, reviewer, and solver
+
+The default reviewer prompt is `item`, implemented in `validator/prompts/evaluate_item.txt`. It hides the key, asks for the reviewer's own answer, and checks stimulus completeness, question alignment, answer uniqueness, language, level, and distractors. An accepted verdict whose answer differs from the key becomes a rejection.
+
+The blind solver separately evaluates the answer options without the key. An item passes only when the solver identifies one correct option, that option matches the key, and it reports no major problem. Solver errors or disagreement hold the item when the review gate is enabled.
+
+Useful controls:
+
+- `--evaluator-model NAME`: choose a reviewer model through the selected generator provider.
+- `--reviewer-prompt item|item2|legacy`: select the current default, the revised full-template prompt, or the older key-visible prompt.
+- `--solver-provider PROVIDER --solver-model NAME`: configure the blind solver. Solver providers include `anthropic` and the generator providers.
+- `--solver-v2`: enable revised solver instructions and stimulus-evidence checks.
+- `--no-solver`, `--no-item-checks`, or `--no-vocab`: disable the corresponding stage for controlled comparisons.
+- `--no-review-gate`: bypass holds for uncertain items. This changes acceptance behavior and should be recorded when reporting a run.
+
+The review gate can hold items because of rule findings, reviewer errors or conflicts with vocabulary facts, solver disagreement, level mismatch, language problems, or failed audio. A word missing from a vocabulary list is recorded as unknown; that absence alone does not hold the item.
+
+### Revised validator and language checks
+
+`--validator-v2` enables revised rules, the `item2` reviewer prompt, and a lexical check for Level 4. The lexical check holds an item when fewer than 20% of its listed words reach the Level-4 band, provided at least three listed words are available. `--blind-level` additionally asks the reviewer to infer the level of L3/L4 items without seeing the claimed level and holds items placed below it.
+
+The lexical checks need optional tokenization packages and an English model:
 
 ```bash
-# Level 1 Japanese greetings with audio
-python main.py --lang ja --level 1 --topic "Greetings" --count 5
-
-# Level 4 Korean reading, validated
-python main.py --validate --lang ko --level 4 --section reading --topic "Academic Debates" --count 3
+python -m pip install spacy fugashi unidic-lite kiwipiepy jieba
+python -m spacy download en_core_web_sm
 ```
 
-Output goes to `{output-dir}/{lang}_items.json`, plus `batch_{lang}.json`, a merged `{lang}_all_levels.json`, `token_usage.json`, and audio under `audio/{lang}/`. For Chinese, the other script is also written (`zhs` produces `zht` and the reverse).
+Language rules are enabled by default. They check issues such as foreign-language text, unbalanced brackets, Chinese script or word-conversion faults, and misplaced Korean blanks. They also normalize supported formatting, including option labels, Chinese script, and listening speaker labels. Use `--no-language-rules` for comparisons that exclude these additions.
 
----
+`--language-judge [MODEL]` adds an optional Anthropic language-quality review after the other checks. It requires the `anthropic` package and `ANTHROPIC_API_KEY`; failures and major language issues are held for review.
 
-## Output format
+`--validator-v3` is an exploratory variant using a frozen level model plus blind level prediction. It was not adopted as the paper's revised validator.
 
-Items are validated against `schemas/items_schemas.py` (`AssessmentItem`). The bank file `{lang}_items.json` and `batch_{lang}.json` follow the `ItemBatch` format. A real item from a validated run (`audioUrl` shown as it looks when audio was generated):
+For the revised validator configuration reported in the paper, use `--validator-v2 --blind-level --no-language-rules` together with the recorded generator, reviewer, solver, template version, and other experiment settings. These flags alone do not reproduce an entire experiment.
 
-```json
-{
-  "lang": "en",
-  "level": 1,
-  "topic": "daily_life",
-  "count": 1,
-  "items": [
-    {
-      "id": "en_l1_ffcf32",
-      "section": "listening",
-      "text": "Water",
-      "phonetic": null,
-      "translation": null,
-      "question": "Select the correct spelling of the word you hear.",
-      "options": [
-        { "key": "A", "content": "Warter", "phonetic": null, "explanation": null },
-        { "key": "B", "content": "Watter", "phonetic": null, "explanation": null },
-        { "key": "C", "content": "Water",  "phonetic": null, "explanation": null },
-        { "key": "D", "content": "Wather", "phonetic": null, "explanation": null }
-      ],
-      "correct_answer": "C",
-      "explanation": null,
-      "audioUrl": "audio/en/item_Water.mp3"
-    }
-  ]
-}
+## Template format and generation controls
+
+`loc/template_contract.py` derives each output contract from the template example, field descriptions, and stated constraints. `validator/format_check.py` records checks at three layers:
+
+1. **Parse:** the reply is valid JSON; removal of a Markdown JSON fence is recorded.
+2. **Structure:** the shape, required keys, and value types match the template.
+3. **Contract:** fixed values, numeric ranges, question counts, option validity, answer flags, and audio fields satisfy the applicable rules.
+
+Select a mode with `--format-mode`:
+
+- `schema` (default): request structured output using the template-derived JSON schema, then check the reply.
+- `schema-strict`: also constrain the array lengths stated by the template.
+- `prompt`: rely on prompt instructions for the format, then check and retry invalid replies.
+- `legacy`: request a JSON object and retain historical behavior; contract violations are logged but do not force regeneration.
+
+Checked modes allow up to three attempts. `--retry-feedback` appends the previous violations to a retry prompt and is off by default. Keep mode, template version, retry feedback, temperature, and validation settings consistent when comparing models. Schema compliance establishes format, not content correctness.
+
+Other CLI controls include `--lang`, `--level`, `--section reading|listening|auto`, `--count`, `--output-dir`, `--no-audio`, and `--temperature`. `--topic` is accepted, but a template must actually use its placeholder for it to affect generation. Run `python main.py --help` for the complete argument list.
+
+Ollama requests use its native `/api/chat` interface so `OLLAMA_NUM_CTX` can be passed explicitly. The defaults are 16,384 context tokens and a 900-second timeout. Check that the context window covers both prompt and reply; `tools/score_format.py` reports recorded context-full events.
+
+Optional Chinese vocabulary hints can be enabled with `GENQ_VOCAB_HINT=zhs,zht` and configured with `GENQ_VOCAB_HINT_N` (default 80 sampled words). They append level-band vocabulary to the generator prompt and are off by default. `GENQ_PROMPTS_OVERRIDE` selects a directory of replacement templates; missing overrides fall back to the normal template directory. Record either setting when comparing runs.
+
+## Output files
+
+Files are written under `--output-dir`:
+
+- `{lang}_items.json`: cumulative item bank, stored as a flat JSON list.
+- `batch_{lang}.json`: the current batch with batch metadata and an `items` array.
+- `{lang}_all_levels.json`: merged, deduplicated bank and batch items.
+- `review_queue.json`: held items and their review reasons, when validation is enabled.
+- `validation_log.json`: validation decisions and run statistics, when validation is enabled.
+- `format_log.jsonl`: per-attempt format checks, violations, model settings, timing, and usage.
+- `{lang}_template_items.json`: replies that passed the template-format check, including ones later filtered by validation or duplicate detection.
+- `llm_raw_*`: saved model replies for inspection.
+- `token_usage.json`: recorded LLM usage for the run.
+- `audio/{lang}/`: synthesized audio when enabled.
+
+For Chinese generation, the CLI also writes a converted bank and batch in the other script. Conversion does not constitute an independent validation of the converted items.
+
+Each assessment item contains an identifier, section, stimulus text, question, options, answer key, and optional audio and explanation fields. The schema also retains `difficulty`, `discrimination`, `guessing`, and `category_id`.
+
+The generator supplies difficulty and discrimination within the template's ranges. Guessing is computed as `1 / number_of_options`, or zero when there are no options. Questions split from one multi-question template item inherit its difficulty, discrimination, and category. These are generated IRT fields, not parameters calibrated from learner responses.
+
+Validated generation saves progress after each round, caps rounds at `max(10, count × 4)`, and stops after three consecutive generator failures. Rejections and holds can therefore leave a run with fewer banked questions than requested.
+
+## Vocabulary resources
+
+Vocabulary files live in `GeneratingQuestions_AgenticAI/data/vocab/`. The gate uses English and Korean Re-RIGHT resources, a Japanese JLPT list, and Chinese TOCFL-based resources supplemented with HSK-only entries. Chinese script-specific files are `zhs.csv` and `zht.csv`; manual corrections are applied through `overrides.csv`. Set `VOCAB_DIR` to use another resource directory.
+
+The default code gate logs a warning and continues without vocabulary facts when its list is unavailable. Optional lexical checks require their supporting resources and tokenizers. Missing words, incomplete coverage, and different source definitions limit the conclusions that can be drawn from list membership.
+
+Rebuild tools include `tools/fetch_vocab.py`, `tools/build_zh_list.py`, and `tools/build_zh_tocfl.py`. See their source comments and the [detailed project documentation](GeneratingQuestions_AgenticAI/README.md#7-word-lists) for provenance and build commands. The licences of the Re-RIGHT and JLPT source resources have not been verified; check their terms before redistributing those resources.
+
+## Evaluation and reproducibility
+
+The [released data](GeneratingQuestions_AgenticAI/data_release/README.md) documents the four experimental rounds, item-level fields, template snapshots, and corrections to released Chinese items. The [tools guide](GeneratingQuestions_AgenticAI/tools/README.md) covers bank validation, model comparisons, format scoring, language evaluation, statistics, and survey processing.
+
+Example format-summary command, run from the project directory:
+
+```bash
+python tools/score_format.py exp/fmt/* --csv exp/fmt/format_scores.csv
 ```
 
-`audioUrl` is `null` for reading items, and for listening items when audio was disabled (`--no-audio`).
+For a reproducible comparison, record the model and provider, template version or override, format mode, temperature, retry settings, vocabulary resources and hints, reviewer and solver configuration, and enabled validation stages. Keep original replies and validation logs alongside the resulting bank.
 
-### IRT parameters
+The original validator, revised validator, and subsequent language or solver checks are different experimental configurations. Older vocabulary-sweep results also used earlier level mappings and should not be treated as current estimates. Model-based judgments are not human ground truth, and selecting a revision after inspecting a run does not give an independent estimate of that revision's accuracy. Human acceptance, editing, and rejection through an operator interface remain planned.
 
-The generator prompts in `loc/prompts/<lang>/` ask the LLM for IRT fields (`difficulty`, `discrimination`, `guessing`, `category_id`). The ranges differ per language and level, so read the prompt files for the exact values. The current `AssessmentItem` schema does not keep these fields, so they do not reach the output files.
+## Project layout and further documentation
 
----
+All paths below are relative to `GeneratingQuestions_AgenticAI/`:
 
-## Module flow
+- `main.py`: CLI and pipeline assembly.
+- `agents/`: generation, validation orchestration, template requests, and level generators.
+- `core/`: provider configuration, LLM clients, and speech synthesis.
+- `loc/`: template loading, output contracts, voice settings, and generator prompts.
+- `validator/`: vocabulary checks, rules, reviewer prompts, solver, and optional level and language checks.
+- `schemas/`: assessment-item and batch models.
+- `utils/`: audio paths and Chinese conversion helpers.
+- `data/vocab/`: vocabulary resources and overrides.
+- `data_release/`: released experimental items and template snapshots.
+- `tests/`: validator tests and synthetic survey fixtures.
+- `tools/`: experiment runners, evaluation scripts, and analysis utilities.
+- `docs/`: pipeline images.
 
-1. **`main.py`** parses the arguments. With `--validate` it builds `ValidatedGeneratorAgent`, otherwise `GeneratorAgent`.
-2. **`loc/prompt_loader.py`** loads the prompt template for the language, level and section.
-3. **`agents/level_generators/levelN_generator.py`** calls the LLM through **`core/llm_client.py`** and builds the items.
-4. **Validator (only with `--validate`):** `validator/vocab.py` runs the code gate, `validator/evaluator.py` runs the reviewer, and the review gate decides whether the item is banked, held, or discarded.
-5. **Duplicate check:** an exact fingerprint of text, question and options against the bank.
-6. **`schemas/items_schemas.py`** enforces the item structure.
-7. **`core/tts_engine.py` and `utils/audio_helper.py`** create the `.mp3` for listening items.
-8. The bank is saved to `{lang}_items.json`.
+Use this README for setup and current behavior. The [project README](GeneratingQuestions_AgenticAI/README.md) contains additional implementation notes and historical measurements; use the relevant experiment's configuration when interpreting those records. The [tools guide](GeneratingQuestions_AgenticAI/tools/README.md) and [data-release guide](GeneratingQuestions_AgenticAI/data_release/README.md) provide more focused documentation.
+
+## Tests
+
+From `GeneratingQuestions_AgenticAI/`, with the project dependencies installed:
+
+```bash
+python -m unittest discover -s tests -p 'test_*.py' -v
+```
+
+The lexical and exploratory level-model tests require the optional tokenization dependencies and English model. They are skipped when those dependencies are unavailable. The suite tests local behavior; live model quality, provider availability, and speech synthesis require separate integration checks.
