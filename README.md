@@ -193,7 +193,7 @@ Vocabulary files live in `GeneratingQuestions_AgenticAI/data/vocab/`. The gate u
 
 The default code gate logs a warning and continues without vocabulary facts when its list is unavailable. Optional lexical checks require their supporting resources and tokenizers. Missing words, incomplete coverage, and different source definitions limit the conclusions that can be drawn from list membership.
 
-Rebuild tools include `tools/fetch_vocab.py`, `tools/build_zh_list.py`, and `tools/build_zh_tocfl.py`. See their source comments and the [detailed project documentation](GeneratingQuestions_AgenticAI/README.md#7-word-lists) for provenance and build commands. The licences of the Re-RIGHT and JLPT source resources have not been verified; check their terms before redistributing those resources.
+Rebuild tools include [fetch_vocab.py](GeneratingQuestions_AgenticAI/tools/fetch_vocab.py), [build_zh_list.py](GeneratingQuestions_AgenticAI/tools/build_zh_list.py), and [build_zh_tocfl.py](GeneratingQuestions_AgenticAI/tools/build_zh_tocfl.py). See their source comments and command-line help for provenance and build instructions. The licences of the Re-RIGHT and JLPT source resources have not been verified; check their terms before redistributing those resources.
 
 ## Evaluation and reproducibility
 
@@ -226,7 +226,7 @@ All paths below are relative to `GeneratingQuestions_AgenticAI/`:
 - `tools/`: experiment runners, evaluation scripts, and analysis utilities.
 - `docs/`: pipeline images.
 
-Use this README for setup and current behavior. The [project README](GeneratingQuestions_AgenticAI/README.md) contains additional implementation notes and historical measurements; use the relevant experiment's configuration when interpreting those records. The [tools guide](GeneratingQuestions_AgenticAI/tools/README.md) and [data-release guide](GeneratingQuestions_AgenticAI/data_release/README.md) provide more focused documentation.
+Use this README for setup and current behavior. The [tools guide](GeneratingQuestions_AgenticAI/tools/README.md) and [data-release guide](GeneratingQuestions_AgenticAI/data_release/README.md) provide more focused documentation.
 
 ## Tests
 
