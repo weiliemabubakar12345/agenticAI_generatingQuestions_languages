@@ -8,7 +8,7 @@ The project supports four target levels, configurable language models, vocabular
 
 ![Item-generation pipeline from the paper](GeneratingQuestions_AgenticAI/docs/pipeline_flow.png)
 
-Solid components are implemented and used for the paper's main results. The dashed blue component is the revised validator's blind level guess, tested on Round 3. Dashed orange and grey components represent human steps: the blind surveys have been carried out; the operator review workflow has not. Audio synthesis is implemented but was disabled in the experiments.
+Solid lines show the pipeline used in the study. Dashed grey lines show how written items were sampled for the two native-speaker surveys. Dashed orange lines show the planned human review workflow. Audio synthesis is implemented and was disabled in the experiments.
 
 With validation enabled, an item passes through these stages:
 
