@@ -34,3 +34,18 @@ Two environments: `../.venv_genq` (generation, judges, tables) and `../.venv_lex
 `run_hsk_gt.bat`, `run_merge_compare.bat`, `run_newbands.bat`, `score_merge_compare.py` (Windows runs of the first round)
 
 Data naming: `exp/fmt/<model>_schema[_v2|_v3|_v4]`: first round, second round, final round (v3 = round 2 EN/JA/KO + Chinese without hint), third run (v4, fresh generation used as the held-out test).
+
+## 9. Round 4: a larger generator (run v5, Qwen3.8-27B)
+`run_qwen38_pilot.sh`, `pilot_compare.py`, `pilot_ko_fill.py` (Pilot B), `run_v5.sh` (generation + validator + judge), `v5_repair.py` (formatting repairs,
+also used in Round 5), `v5_report.py`, `v5_bootstrap.py`, `via_openrouter_claude.sh` (Claude through OpenRouter), `solver_keys_paced.py`
+
+## 10. Round 5: five newer generators (run v6) and the generator paper (`paper_r5/`)
+`run_v6.sh` (generation, repairs, reviewer per model), `v6_granite_parallel.sh` + `run_v6_granite_reviewer.sh` (Granite finished in parallel workers; reviewer rerun),
+`v6_keys.py` (shuffled judge order), `v6_pilot_keys.py` + `run_v6_pilot.sh` + `v6_pilot_report.py` (screening pilot), `run_v6_claude.sh` (judge and solver),
+`v6_status.sh` (progress and spend), `v6_report.py` (main report, pilot left out), `v6_bootstrap.py` (inference vs Qwen3.8-27B), `v6_mapping.py`
+(maps per language x level, confusion matrices, figures), `v6_template_copy.py` (copies of template examples), `make_data_release_round5.py`
+(data_release/round5.jsonl, survey4_ratings.jsonl). Survey 4: `make_survey_round5.py`, `score_survey_round5.py` (Survey 3: `make_survey_round2.py`,
+`score_survey_round2.py`). Logs of Rounds 4 and 5: `exp/logs/round4/`, `exp/logs/round5/`.
+
+Data release of the pipeline paper: `make_data_release.py` (Rounds 1-4; deletes and rebuilds data_release/, so run `fix_script_release.py` after it and then
+`make_data_release_round5.py`).

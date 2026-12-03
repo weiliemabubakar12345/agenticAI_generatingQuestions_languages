@@ -197,7 +197,7 @@ Rebuild tools include [fetch_vocab.py](GeneratingQuestions_AgenticAI/tools/fetch
 
 ## Evaluation and reproducibility
 
-The [released data](GeneratingQuestions_AgenticAI/data_release/README.md) documents the four experimental rounds, item-level fields, template snapshots, and corrections to released Chinese items. The [tools guide](GeneratingQuestions_AgenticAI/tools/README.md) covers bank validation, model comparisons, format scoring, language evaluation, statistics, and survey processing.
+The [released data](GeneratingQuestions_AgenticAI/data_release/README.md) documents the five experimental rounds (Rounds 1-4: pipeline paper; Round 5, five newer open generators: generator paper), item-level fields, template snapshots, the anonymised Survey 4 ratings, and corrections to released Chinese items. The [tools guide](GeneratingQuestions_AgenticAI/tools/README.md) covers bank validation, model comparisons, format scoring, language evaluation, statistics, and survey processing.
 
 Example format-summary command, run from the project directory:
 
@@ -221,10 +221,13 @@ All paths below are relative to `GeneratingQuestions_AgenticAI/`:
 - `schemas/`: assessment-item and batch models.
 - `utils/`: audio paths and Chinese conversion helpers.
 - `data/vocab/`: vocabulary resources and overrides.
-- `data_release/`: released experimental items and template snapshots.
+- `data_release/`: released experimental items (Rounds 1-5), anonymised Survey 4 ratings and template snapshots.
+- `exp/`: runs and results (`fmt/`, `validate/`, `check/`, `judge/`) and run logs of Rounds 4-5 (`logs/`).
 - `tests/`: validator tests and synthetic survey fixtures.
 - `tools/`: experiment runners, evaluation scripts, and analysis utilities.
 - `docs/`: pipeline images.
+
+Outside the code folder: `paper_draft/` holds the pipeline paper (Rounds 1-4, Surveys 1-3) and `paper_r5/` the generator paper (Round 5, Survey 4).
 
 Use this README for setup and current behavior. The [tools guide](GeneratingQuestions_AgenticAI/tools/README.md) and [data-release guide](GeneratingQuestions_AgenticAI/data_release/README.md) provide more focused documentation.
 

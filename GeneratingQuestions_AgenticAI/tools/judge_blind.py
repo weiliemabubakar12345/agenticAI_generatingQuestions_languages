@@ -1,3 +1,4 @@
+# damida - 2026-11-27 - edit: --keys judges in the order of the keys file; JUDGE_CACHE=1 caches the instruction + level-spec prefix
 # damida - 2026-11-24 - edit: --workers for --sync (parallel calls, retries); prices of the OpenRouter Claude ids (tools/via_openrouter_claude.sh)
 # damida - 2026-11-16 - new: key-blind judge pass (Claude), replaces the key-visible judge of judge_items.py /
 #                       judge_claude.py, which called half of the structurally broken items valid
@@ -155,8 +156,19 @@ def pending_items(runs, zh_pick, done):
 
 
 def params(model, prompt, effort):
-    return {"model": model, "max_tokens": 6000, "system": SYSTEM,
-            "messages": [{"role": "user", "content": prompt}],
+    content = prompt
+    cut = prompt.find("\n\nTHE ITEM\n")
+    if os.environ.get("JUDGE_CACHE") == "1" and cut > 0:
+        # damida - 2026-11-27 - prompt caching (Round 5): the same text split into two blocks at the start of the item; the first block
+        # (instructions + the four level specifications, identical for one language and section) is cached. head + tail == prompt.
+        content = [{"type": "text", "text": prompt[:cut], "cache_control": {"type": "ephemeral"}},
+                   {"type": "text", "text": prompt[cut:]}]
+    extra = {}
+    if os.environ.get("JUDGE_CACHE") == "1" and "openrouter" in os.environ.get("ANTHROPIC_BASE_URL", ""):
+        # OpenRouter spreads Claude over several providers whose caches are separate; pinned to Anthropic the prefix is shared
+        extra = {"extra_body": {"provider": {"order": ["Anthropic"], "allow_fallbacks": False}}}
+    return {**extra, "model": model, "max_tokens": 6000, "system": SYSTEM,
+            "messages": [{"role": "user", "content": content}],
             "output_config": {"effort": effort, "format": {"type": "json_schema", "schema": SCHEMA}}}
 
 
@@ -171,7 +183,9 @@ def record(meta, msg, model, secs):
     u = msg.usage
     rec = dict(meta, parse_ok=ok, stop_reason=msg.stop_reason, seconds=secs, judge_model=model, protocol="key-blind",
                judge_usage={"calls": 1, "prompt_tokens": u.input_tokens, "completion_tokens": u.output_tokens,
-                            "total_tokens": u.input_tokens + u.output_tokens})
+                            "total_tokens": u.input_tokens + u.output_tokens,
+                            "cache_read": getattr(u, "cache_read_input_tokens", 0) or 0,
+                            "cache_write": getattr(u, "cache_creation_input_tokens", 0) or 0})
     if not ok:
         return dict(rec, actual_level=None, grounded=None, single_answer=None, toxic=None, note=str(text)[:300])
     correct = sorted({str(o.get("key", "")).strip().upper() for o in ans["options"] if o.get("status") == "correct"})
@@ -224,8 +238,9 @@ def main():
     if args.sync or args.keys:
         if args.keys:
             rows = [json.loads(l) for l in args.keys.read_text(encoding="utf-8").splitlines() if l.strip()]
-            want = {(r["run"], r["template"], r["idx"]) for r in rows}
-            todo = [t for t in todo if t[0] in want]
+            want = {(r["run"], r["template"], r["idx"]): i for i, r in enumerate(rows)}
+            # damida - 2026-11-27 - judged in the order of the keys file (Round 5: shuffled order, so any stopping point is a random sample)
+            todo = sorted((t for t in todo if t[0] in want), key=lambda t: want[t[0]])
         else:
             todo = todo[:args.sync]
         tin = tout = 0

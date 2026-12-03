@@ -13,8 +13,8 @@ PY=../.venv_lex/bin/python
 PYGEN=../.venv_genq/bin/python   # main.py needs edge_tts (not in .venv_lex)
 MODEL=qwen/qwen3.8-27b
 RUN=exp/fmt/qwen3.8_27b_schema_p1
-LOG=exp/pilot_qwen38.log
-mkdir -p exp
+LOG=exp/logs/round4/pilot_qwen38.log
+mkdir -p exp/logs/round4
 log() { echo "$(date '+%m-%d %H:%M:%S') $*" | tee -a $LOG; }
 set -a; . ./.env; set +a
 unset GENQ_VOCAB_HINT

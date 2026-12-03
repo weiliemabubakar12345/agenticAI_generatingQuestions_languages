@@ -1,6 +1,9 @@
 # damida - 2026-11-05 - edit: optional temperature for every request (same sampling for every model under test)
 # damida - 2026-11-05 - edit: Ollama goes through its native /api/chat so num_ctx is applied (no silent prompt cut)
 # damida - 2026-11-23 - edit: OpenRouter requests carry provider.require_parameters and reasoning off (OPENROUTER_REASONING / OPENROUTER_PROVIDER)
+# damida - 2026-11-27 - edit: OPENROUTER_REASONING=minimal|low|medium|high sends a reasoning effort (models whose thinking cannot be switched off)
+# damida - 2026-11-27 - edit: OpenRouter transient errors (429, 5xx, connection) retried in send_request, not counted as format attempts
+# damida - 2026-11-27 - edit: GENQ_MAX_TOKENS caps the reply length (OpenRouter; a runaway reply then fails in minutes, not in an hour)
 import json
 import os
 import logging
@@ -107,15 +110,30 @@ class LLMClient:
                 body.setdefault("provider", prov)
                 if os.environ.get("OPENROUTER_REASONING") in ("0", "1"):   # sent only when set: models without thinking reject the parameter
                     body.setdefault("reasoning", {"enabled": os.environ["OPENROUTER_REASONING"] == "1"})
+                elif os.environ.get("OPENROUTER_REASONING") in ("minimal", "low", "medium", "high"):
+                    # damida - 2026-11-27 - for models whose thinking cannot be switched off (e.g. meta/muse-glimmer-30b): lowest effort
+                    body.setdefault("reasoning", {"effort": os.environ["OPENROUTER_REASONING"], "exclude": True})
                 kwargs["extra_body"] = body
+                if os.environ.get("GENQ_MAX_TOKENS"):
+                    # damida - 2026-11-27 - Granite 4.2 8B twice wrote ~117k tokens (~1 h) of a broken reply; valid replies of every model
+                    # are <= 3.5k tokens, so a cap far above that only cuts replies that would fail anyway
+                    kwargs.setdefault("max_tokens", int(os.environ["GENQ_MAX_TOKENS"]))
             if self.provider == "ollama":
                 dumped = self._ollama_chat(messages, **kwargs)
             else:
-                response = self.client.chat.completions.create(
-                    model=self.model,
-                    messages=messages,
-                    **kwargs
-                )
+                # damida - 2026-11-27 - OpenRouter: a transient transport error (429 upstream rate limit, 5xx, lost connection) is waited out
+                # here, up to 8 times with growing pauses, so it never counts as a format attempt of the model (Round 5 runs)
+                import time
+                import openai
+                for wait in range(9):
+                    try:
+                        response = self.client.chat.completions.create(model=self.model, messages=messages, **kwargs)
+                        break
+                    except (openai.RateLimitError, openai.APIConnectionError, openai.InternalServerError) as exc:
+                        if self.provider != "openrouter" or wait == 8:
+                            raise
+                        logger.warning(f"transient error, retry {wait + 1}/8 in {15 * (wait + 1)} s: {str(exc)[:120]}")
+                        time.sleep(15 * (wait + 1))
                 dumped = response.model_dump()
             self._record_usage(dumped)
             return dumped

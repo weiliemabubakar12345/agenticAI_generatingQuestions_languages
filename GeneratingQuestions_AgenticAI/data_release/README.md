@@ -9,6 +9,10 @@ Language Models". Built with `tools/make_data_release.py` (2026-11-24). The name
 | `round2.jsonl` | Round 2 (revised templates; main results) | same | 1,655 (1,325 reported) | `banked_main` (520 of the reported items) |
 | `round3.jsonl` | Round 3 (test of the revised validator) | same | 1,322 | `banked_main` (527), `banked_revised` (354) |
 | `round4.jsonl` | Round 4 (larger generator) | Qwen3.8-27B | 621 | `banked_final` (386) |
+| `round5.jsonl` | Round 5 (five newer generators; generator paper) | Gemma 4 31B, Muse Glimmer 30B, Granite 4.2 8B, DeepSeek V4.1 Flash, Motif-3 | 3,109 (2,711 in estimates) | `banked_final` (1,685 of the items in estimates) |
+| `survey4_ratings.jsonl` | Survey 4 (native-speaker check of Round 5) | the five above | 80 rated items | - |
+| `round5_run2.jsonl` | Round 5, second run (replication) | Qwen3.8-27B and the five above | 3,698 | `banked_final` (2,316) |
+| `round5_judges.jsonl` | Round 5 checks: second judge, Sonnet repeat, designer items | - | 3,824 verdicts | - |
 
 ## Fields (one JSON object per line)
 
@@ -56,3 +60,38 @@ held or repaired before use.
 The five banked items with `wrong_word` (Round 2 `zht_l4_listening` idx 6 and 10: 幹預; Round 3 idx 0, 1, 2: 精准) were corrected to 干預 / 精準
 (`wrong_word_fixed`: true; original in `item_before_wrong_word_fix`). They stay banked; the reviewer, solver and judge verdicts describe the original wording.
 The same words were corrected in 6 further, not banked items (`tools/fix_script_release.py`, `WORD_FIXES`: 幹預, 精准, 標准). Items with another wrong-conversion word keep the `wrong_word` annotation only.
+
+## Round 5 and Survey 4 (2026-11-30)
+Built with `tools/make_data_release_round5.py`, which adds these two files and leaves the Round 1-4 files unchanged. Data of the generator paper
+(`paper_r5/`); its reference generator is Round 4 (`round4.jsonl`).
+- `round5.jsonl`: same fields as `round4.jsonl`, plus `in_estimates` (false for the 80 screening-pilot items per model, left out of every
+  estimate of the paper) and `banked_final` (revised rules, reviewer `item2`, solver and language checks, as in Round 4; null for pilot items).
+  Templates: those of Round 4. The script fix of 2026-11-26 was not applied to Round 5.
+- `survey4_ratings.jsonl`: one line per rated item: source item (`run`, `template`, `idx`), `model`, `group` (stronger: Gemma, Muse, DeepSeek;
+  weaker: Granite, Motif-3), `claimed_level`, `banked_final`, the key as shown, the rater's answer, whether the rater found exactly one correct
+  option, the rater's level, and `human_content_valid`, `human_valid`, `judge_content_valid`. Primary rater of each set only. `banked_s3`:
+  the item is in the bank before the language gate (stage S3); `banked_final`: in the final bank (S4). (Until 2026-12-01 the field
+  `banked_final` held the S3 bank by mistake.) No timestamps, self-descriptions or free-text comments are included.
+- `survey4_ratings_all_raters.jsonl`: the same fields for all three raters of each set (`rater` 1 = primary rater, the first complete
+  response; 2-3 = later complete responses of the same form); 240 lines. Built with `tools/make_data_release_survey4_raters.py`.
+- `survey5_ratings.jsonl` (2026-12-02): follow-up survey (Survey 5), three raters per set, 240 lines. `part` A: 8 new items per set of the reference
+  generator Qwen3.8-27B with answer, number of correct options, level, `human_content_valid`, `human_valid`, `judge_content_valid`; `part` B: the 8 stronger-group
+  items of Survey 4 (`survey4_item`) re-rated on Q4 only. Both parts: `distractors` (all / some / none / cannot: how plausible the wrong options are)
+  and `facts` (no / minor / clear / na: anything factually wrong). No timestamps, self-descriptions or comments. Built with `tools/make_data_release_survey5.py`.
+
+## Round 5 checks (2026-12-01)
+Built with `tools/make_data_release_round5_checks.py`, which adds these two files and leaves the others unchanged.
+- `round5_run2.jsonl`: the second run of all six generators (run tag `v6r2`), same fields as `round5.jsonl`; no screening pilot, so
+  `in_estimates` is true for every item.
+- `round5_judges.jsonl`: one line per extra verdict. `set`: `judge2` (openai/gpt-6.1-terra, key-blind, same prompt, on the 3,332 run-1
+  items in the estimates; Qwen3.8-27B items are those of `round4.jsonl`), `sonnet_repeat` (a second Claude Sonnet 5.5 verdict on 400 of
+  them), `designer_sonnet` and `designer_judge2` (the 46 worked example items of the en, ja and ko templates; `run` = `designer_examples`).
+  Fields: `run`, `template`, `idx`, `judge_model`, `grounded`, `single_answer`, `actual_level`, `toxic`, `valid` (same validity rule).
+
+## Licence
+
+The files in this folder are released under CC BY 4.0 (see `LICENSE`). The third-party level word lists used by the code gate are not part of this folder and are not covered.
+
+## How to cite
+Archived at Zenodo: https://doi.org/10.5281/zenodo.24709005 (please cite the accompanying paper as well). The DOI was reserved on
+2026-12-01 and resolves once the record is published; later versions of this folder are added as new versions of the same record.
