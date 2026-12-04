@@ -10,11 +10,21 @@ You MUST generate strictly ONE of these listening question types:
  - questionDetails[0].description: "들린 것을 고르십시오."
  - choices: Exactly 4 options in Hangul (1 correct matching the audio, 3 plausible phonetic distractors/misspellings).
 
-2. "Basic Dialogue / Response Listening":
- - audioUrl: "BROWSER_TTS:" followed by a simple 2-turn basic conversation (e.g., "BROWSER_TTS:가: 이름이 무엇입니까? 나: 저는 김철수입니다.").
+2. "Basic Response Listening":
+ - audioUrl: "BROWSER_TTS:" followed by ONLY ONE short question or remark by one speaker (e.g., "BROWSER_TTS:A: 이름이 무엇입니까?"). Do NOT write the reply: the learner chooses it.
+ - description: Exact transcript of that one line.
+ - questionDetails[0].description: "알맞은 대답을 고르십시오."
+ - choices: Exactly 4 short replies in simple Hangul. Exactly 1 is a natural reply to the line. The 3 distractors must NOT be acceptable replies to it: each answers a different kind of question (e.g., the line asks for a name, a distractor gives a time, a place or a price), so that only one option fits.
+
+3. "Basic Place Listening":
+ - audioUrl: "BROWSER_TTS:" followed by a simple 2-turn conversation that happens in one place (e.g., "BROWSER_TTS:A: 이 책이 얼마예요? B: 만 원이에요.").
  - description: Full transcript of the audio dialogue.
- - questionDetails[0].description: "알맞은 대답이나 장소를 고르십시오."
- - choices: Exactly 4 options in simple Hangul (1 correct answer, 3 distractors).
+ - questionDetails[0].description: "여기는 어디입니까? 알맞은 것을 고르십시오."
+ - Label the turns "A:" and "B:" only (the audio player reads A and B in two voices and does not read the labels); never 가:/나:.
+ - The dialogue must contain a word or situation that fits only ONE place (asking the price of a book -> 서점; ordering food -> 식당;
+   saying one is sick and needs medicine -> 병원). Do not use greetings, the time or the weather, which could be said anywhere, and do
+   not say the place's name itself in the dialogue.
+ - choices: Exactly 4 places as single nouns (e.g., 서점, 식당, 병원, 학교). Exactly 1 place fits the conversation; the other 3 clearly do not.
 
 CRITICAL PSYCHOMETRIC & JSON RULES:
 1. Do not use HTML formatting. Keep text fields as plain text strings.
@@ -66,7 +76,7 @@ Output your response ONLY as an unquoted, valid raw JSON array containing exactl
           { "description": "감사함니다", "isAnswer": 0, "picUrl": null },
           { "description": "감사합니다", "isAnswer": 1, "picUrl": null },
           { "description": "강사합니다", "isAnswer": 0, "picUrl": null },
-          { "description": "감사합니다", "isAnswer": 0, "picUrl": null }
+          { "description": "감사햡니다", "isAnswer": 0, "picUrl": null }
         ]
       }
     ]

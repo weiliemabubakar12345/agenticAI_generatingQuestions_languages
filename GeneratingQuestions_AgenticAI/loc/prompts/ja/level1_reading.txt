@@ -6,8 +6,11 @@ You MUST generate strictly ONE of these reading question types:
 
 1. "Visual Word Selection":
    - audioUrl: MUST be strictly null.
-   - description: Simple Japanese stimulus (e.g., signage like "出口", menu item "ラーメン", or short sentence with simple kanji/hiragana).
-   - questionDetails[0].description: "うに ある ことばの よみかたを えらんでください。"
+   - description: ONE simple Japanese word of 2-3 basic N5 KANJI with one standard reading (e.g., signage or everyday words like "出口", "入口",
+     "学校", "電車", "先生", "時間"). The task asks for its reading, so the stimulus must NOT already be in hiragana or katakana (NOT "はな",
+     "みず", "ラーメン"): a word written in kana has nothing to read. Do NOT use a single kanji ("火", "食", "休"): it has several readings
+     (ひ / か), so two options would be correct.
+   - questionDetails[0].description: "うえに ある ことばの よみかたを えらんでください。"
    - choices: Exactly 4 options in Hiragana/Katakana (1 correct reading, 3 plausible distractors).
    - guessing: Set strictly to 0.25.
    - SHUFFLE RULE: Randomize the position of the correct option inside the choices array. Do NOT always place the correct answer as the first choice.

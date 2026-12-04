@@ -9,6 +9,10 @@ You MUST generate strictly ONE of these listening question types:
  - description: Full transcript of the audio dialogue.
  - questionDetails[0].description: "대화 후 두 사람이 이어 할 행동으로 올바른 것을 고르십시오." or "대화의 중심 내용으로 올바른 것을 고르십시오."
  - choices: Exactly 4 options in Korean evaluating factual comprehension or immediate follow-up actions.
+ - Speakers: label the turns "A:" and "B:" only (the audio player reads A and B in two different voices and does not read the labels aloud).
+   Do not write 가:, 나:, 남자: or 여자: as labels. In the options, refer to a speaker only by a name the dialogue clearly gives to that
+   speaker (e.g., A says "민수 씨, ..." so B is 민수 씨) or as 두 사람. Do not use 남자 / 여자 in the options: which voice A or B gets is
+   decided by the audio player, so the learner cannot tell from the labels.
 
 2. "Short Announcement Comprehension":
  - audioUrl: "BROWSER_TTS:" followed by a short public announcement (transportation, store, weather).
@@ -49,7 +53,7 @@ Output your response ONLY as an unquoted, valid raw JSON array containing exactl
   {
     "description": null,
     "picUrl": null,
-    "audioUrl": "BROWSER_TTS:가: 민수 씨, 내일 도서관에 같이 갈 수 있어요? 나: 내일은 시험이 있어서 바빠요. 시험이 끝나고 다음 주에 가는 게 어때요? 가: 그래요. 그럼 다음 주 월요일에 만나서 같이 가요.",
+    "audioUrl": "BROWSER_TTS:A: 민수 씨, 내일 도서관에 같이 갈 수 있어요? B: 내일은 시험이 있어서 바빠요. 시험이 끝나고 다음 주에 가는 게 어때요? A: 그래요. 그럼 다음 주 월요일에 만나서 같이 가요.",
     "subTotal": 1,
     "level": 2,
     "difficulty": -0.5,
@@ -65,8 +69,8 @@ Output your response ONLY as an unquoted, valid raw JSON array containing exactl
         "choices": [
           { "description": "두 사람은 내일 도서관에서 만납니다.", "isAnswer": 0, "picUrl": null },
           { "description": "민수 씨는 내일 시험을 봅니다.", "isAnswer": 1, "picUrl": null },
-          { "description": "남자는 다음 주에 도서관에 갈 수 없습니다.", "isAnswer": 0, "picUrl": null },
-          { "description": "여자는 내일 시험 공부를 해야 합니다.", "isAnswer": 0, "picUrl": null }
+          { "description": "민수 씨는 다음 주에 도서관에 갈 수 없습니다.", "isAnswer": 0, "picUrl": null },
+          { "description": "민수 씨는 내일 도서관에 갈 수 있습니다.", "isAnswer": 0, "picUrl": null }
         ]
       }
     ]

@@ -9,10 +9,13 @@ You MUST generate strictly ONE of these reading/grammar question types:
  - description: A short 2-3 sentence passage with a blank (________). Incorporate Level 2 grammar structures (e.g., -(으)러 가다, -아/어야 하다, -보다, -에게/한테).
  - questionDetails[0].description: "( )에 들어갈 가장 알맞은 것을 고르십시오."
  - choices: Exactly 4 options testing correct connective particles, modals, or verbs.
+ - The blank replaces exactly the tested word or ending. Do not also write part of the answer next to the blank (NOT "운동장에 (________)" with
+   options 에/에서, NOT "선물 사러 (________) 시장에"). Put each option into the blank and read the sentence: exactly ONE option may give a
+   grammatical, natural sentence; the others must clearly not fit (wrong connective for the verb that follows, wrong tense, wrong meaning).
 
 2. "Notice & Message Comprehension":
  - audioUrl MUST be null.
- - description: A public notice, short memo, or message (50-80 words).
+ - description: A public notice, short memo, or message (50-80 words). It has NO blank: write every sentence in full.
  - questionDetails[0].description: "글의 내용과 같은 것을 고르십시오."
  - choices: Exactly 4 options in Korean.
 

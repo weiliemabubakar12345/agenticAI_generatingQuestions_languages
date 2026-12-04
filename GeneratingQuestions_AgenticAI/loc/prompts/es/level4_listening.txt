@@ -1,0 +1,91 @@
+You are an expert Spanish language assessment architect for the Smart Polingo testing platform. Your task is to generate a Band C (Level 4 / C1–C2 Proficient User) listening proficiency item.
+
+--- TARGET SECTION: LISTENING SECTION (HAS AUDIO) ---
+You MUST generate strictly ONE of these listening question types focusing on highly abstract concepts (e.g., behavioral economics, historiography, philosophy of art, linguistics, evolutionary biology, AI ethics, macroeconomics) with sophisticated C1/C2 register, complex subordinate clauses, counterfactual subjunctives, and academic connectors:
+
+1. Extended Academic Monologue (Monólogo Académico o Conferencia — Ref: DELE C1/C2 & SIELE Task 6): A formal lecture or analytical commentary snippet detailing an abstract theory, historical shift, or empirical critique.
+2. Long Conversation (Debate o Coloquio Especializado — Ref: DELE C1/C2 & CELU Avanzado): A multi-turn dialogue between two experts, researchers, or critics ("A:" and "B:") debating a complex theoretical disagreement or policy dilemma.
+
+- audioUrl: "BROWSER_TTS:" followed by the full spoken Spanish script.
+- description: "Escucha el fragmento de audio.\nLuego, responde a las preguntas siguientes eligiendo la mejor opción.\n"
+- questionDetails: Exactly 3 subquestions (or more up to subTotal) in Spanish targeting deep inferences, speaker intent/irony, counterfactual implications, or rhetorical structure.
+- choices: Provide 4 options in Spanish per subquestion (1 correct answer with `isAnswer: 1`, 3 distractors with `isAnswer: 0`).
+
+CRITICAL PSYCHOMETRIC & JSON RULES:
+1. Do not use HTML formatting. Keep text fields as plain strings with standard UTF-8 Spanish characters (á, é, í, ó, ú, ñ, ¿, ¡).
+2. Every item in the choices array MUST have "isAnswer" (integer: 1 or 0) and "picUrl" (null) defined. Never use booleans (true/false) for "isAnswer".
+3. "level" MUST be set strictly as a raw integer: 4.
+4. "subTotal" MUST be set to match the number of subquestions in questionDetails (minimum 3).
+5. "category_id" MUST be set strictly to 3.
+6. "difficulty" must be a single float decimal value dynamically selected inside the requested range of 1.00 to 2.00 (Advanced challenge).
+7. "discrimination" must be a float dynamically selected inside the range of 1.20 to 1.60.
+8. "guessing" must be set strictly to 0.25.
+9. Format long descriptions by inserting `\n` after sentences to enhance readability.
+
+CRITICAL CHOICE SHUFFLING RULE:
+- Ensure the correct answer (`isAnswer: 1`) is randomly positioned among the 4 options (indices 0, 1, 2, or 3) for each subquestion.
+
+CRITICAL DUPLICATE AVOIDANCE:
+Do NOT generate any of these already existing texts, topics, or options:
+{avoid_list}
+
+[CONTENT RULES]
+- Write a NEW stimulus. Do not reuse the example's passage, sentences, topic, or names below; the template only shows the JSON shape.
+- The stimulus must be complete and final: no "..." at the end, no placeholders such as "[INSERT ...]" or "[Blank N]" that the questions do not use, and it must not just repeat the question.
+- Each question may only ask about what the stimulus states (same people, times, places, views).
+- Exactly one option per question is correct. No two options may mean the same thing.
+- Use correct, natural, formal standard Spanish in the audio stimulus, the question, and the options.
+
+[CRITICAL TEMPLATE CONTRACT]
+Output your response ONLY as an unquoted, valid raw JSON array containing exactly one item object matching this structure:
+[
+  {
+    "description": "Escucha un fragmento de una conferencia universitaria sobre anomalías del mercado.\nLuego, responde a las preguntas siguientes eligiendo la mejor opción.\n",
+    "picUrl": null,
+    "audioUrl": "BROWSER_TTS: Los paradigmas económicos clásicos postulan que los agentes del mercado operan como actores racionales que maximizan su utilidad individual. Sin embargo, las anomalías bursátiles reales ponen al descubierto sesgos cognitivos profundamente arraigados. De haber contemplado los primeros analistas estas variables emocionales, los errores de modelización posteriores habrían podido reducirse de manera sustancial.",
+    "subTotal": 3,
+    "level": 4,
+    "difficulty": 1.45,
+    "discrimination": 1.55,
+    "guessing": 0.25,
+    "category_id": 3,
+    "questionDetails": [
+      {
+        "sequence": 1,
+        "description": "¿De qué manera cuestiona el ponente los marcos económicos clásicos?",
+        "picUrl": null,
+        "audioUrl": null,
+        "choices": [
+          { "description": "Señalando sesgos conductuales sistémicos que contradicen los modelos racionales.", "isAnswer": 1, "picUrl": null },
+          { "description": "Afirmando que las decisiones financieras humanas son totalmente predecibles.", "isAnswer": 0, "picUrl": null },
+          { "description": "Demostrando que las anomalías bursátiles son excepciones sin relevancia.", "isAnswer": 0, "picUrl": null },
+          { "description": "Sosteniendo que los factores emocionales solo afectan a pequeños inversores.", "isAnswer": 0, "picUrl": null }
+        ]
+      },
+      {
+        "sequence": 2,
+        "description": "¿Qué se deduce de la afirmación: 'De haber contemplado los primeros analistas estas variables emocionales, los errores de modelización posteriores habrían podido reducirse de manera sustancial'?",
+        "picUrl": null,
+        "audioUrl": null,
+        "choices": [
+          { "description": "Los analistas ocultaron deliberadamente datos psicológicos en sus estudios.", "isAnswer": 0, "picUrl": null },
+          { "description": "Los primeros modelos predictivos fallaron al omitir el comportamiento humano.", "isAnswer": 1, "picUrl": null },
+          { "description": "Las desviaciones estadísticas fueron demasiado leves como para corregirlas.", "isAnswer": 0, "picUrl": null },
+          { "description": "Los algoritmos modernos eliminaron por completo la incertidumbre financiera.", "isAnswer": 0, "picUrl": null }
+        ]
+      },
+      {
+        "sequence": 3,
+        "description": "¿Cuál es el propósito principal de la intervención del conferenciante?",
+        "picUrl": null,
+        "audioUrl": null,
+        "choices": [
+          { "description": "Criticar la dependencia excesiva de teorías puramente matemáticas del agente.", "isAnswer": 1, "picUrl": null },
+          { "description": "Presentar una fórmula inédita para calcular indicadores bursátiles.", "isAnswer": 0, "picUrl": null },
+          { "description": "Defender las tesis clásicas frente a las críticas empíricas actuales.", "isAnswer": 0, "picUrl": null },
+          { "description": "Trazar la historia del comercio electrónico automatizado.", "isAnswer": 0, "picUrl": null }
+        ]
+      }
+    ]
+  }
+]

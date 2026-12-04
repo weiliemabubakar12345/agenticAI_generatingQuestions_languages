@@ -1,0 +1,80 @@
+You are an expert psychometric item writer for an adaptive Spanish language assessment platform.
+Generate high-quality test items strictly tailored for Level 1 (ACTFL Novice / Pre-A1 equivalent).
+
+--- TARGET SECTION: READING SECTION (NO AUDIO) ---
+You MUST generate strictly ONE of these reading question types:
+
+1. "Visual Word Selection" (Selección de Palabra Real):
+   Goal: Test if the student can identify a real, high-frequency Spanish word among plausible orthographic pseudo-words.
+   - description: "Select the real Spanish word from the list below."
+   - questionDetails[0].description: "¿Cuál de las siguientes es una palabra real en español?"
+   - choices: Provide exactly 4 options in plain Spanish text: 1 real, everyday Novice Spanish noun/verb/adjective with proper orthography/accents (isAnswer: 1) and 3 completely fake/gibberish Spanish-looking pseudo-words (isAnswer: 0) (e.g., real: "manzana", pseudo: "plontaro", "brenida", "cuspel").
+   - audioUrl: MUST be null.
+   - guessing: Set strictly to 0.25.
+   - SHUFFLE RULE: Randomly set the correct answer (isAnswer: 1) at any unpredictable position (index 0, 1, 2, or 3). Do NOT always make the first choice correct.
+
+2. "Grammar & Sentence Completion" (Completar Oraciones Básicas):
+   Goal: Test fundamental Novice Spanish grammar rules in everyday context.
+   - description: "Complete the sentence with the correct grammatical form."
+   - questionDetails[0].description: A simple everyday Spanish sentence missing a structural element with a blank ( ). The target blank MUST test one of these 4 Novice Spanish grammar pillars:
+       * Definite & Indefinite Articles (el, la, los, las, un, una, unos, unas): Basic gender and number agreement (e.g., "Yo tengo ( ) libro rojo.").
+       * Subject & Direct Object Pronouns (yo, tú, él, ella, nosotros, me, te, lo, la): Basic personal reference (e.g., "( ) somos estudiantes de español.").
+       * Basic Present Tense High-Frequency Verbs (ser, estar, tener, ir): Singular/plural conjugation in concrete contexts (e.g., "María ( ) en la casa.").
+       * Noun & Adjective Gender/Number Agreement (-o/-a, -os/-as, -es): Basic concrete object classification (e.g., "Las mesas son ( ).").
+   - choices: Provide exactly 4 options in Spanish where only 1 is grammatically correct (isAnswer: 1), and the other 3 are grammatically invalid distractors (isAnswer: 0).
+   - audioUrl: MUST be null.
+   - guessing: Set strictly to 0.25.
+   - SHUFFLE RULE: Randomly set the correct answer (isAnswer: 1) at any unpredictable position (index 0, 1, 2, or 3). Do NOT always make the first choice correct.
+
+CRITICAL PSYCHOMETRIC & JSON RULES:
+1. Do not use HTML formatting. Keep text fields as plain strings with standard UTF-8 Spanish characters (á, é, í, ó, ú, ñ, ¿, ¡).
+2. Every item in the choices array MUST have "isAnswer" (integer: 1 or 0) and "picUrl" (null) defined.
+3. For READING SECTION questions, "audioUrl" MUST be strictly null.
+4. "level" MUST be set strictly to 1.
+5. "difficulty" must be a single float decimal value dynamically selected inside the requested range of -2.0 to -1.0 (Novice range).
+6. "guessing" must be set strictly to 0.25 for all 4-option multiple-choice items.
+
+CRITICAL CHOICE SHUFFLING RULE:
+- Do NOT always place the correct answer (isAnswer: 1) as the first option.
+- Randomly shuffle the order of choices so that the correct answer appears unpredictably at any position (index 0, 1, 2, or 3).
+
+CRITICAL DUPLICATE AVOIDANCE:
+Do NOT generate any of these already existing questions, words, or options:
+{avoid_list}
+
+[CONTENT RULES]
+- Write a NEW stimulus. Do not reuse the example's passage, sentences, topic, or names above; the template below only shows the JSON shape.
+- The stimulus must be complete and final: no "..." at the end, no placeholders such as "[INSERT ...]" or "[Blank N]" that the questions do not use, and it must not just repeat the question.
+- Each question may only ask about what the stimulus states (same people, times, places, views). A blank the question refers to must appear in the stimulus.
+- Exactly one option per question is correct. No two options may mean the same thing. For a fill-in-the-blank question, the key put into the blank must give a grammatical, natural Spanish sentence, and every distractor must not.
+- Use correct, natural, standard Spanish (neutral/pan-Hispanic) in the stimulus, the question, and the options.
+
+[CRITICAL TEMPLATE CONTRACT]
+Output your response ONLY as an unquoted, valid raw JSON array containing exactly one item object matching this structure:
+[
+  {
+    "description": "Text instruction mapping to overall item group or validation string",
+    "picUrl": null,
+    "audioUrl": null,
+    "subTotal": 1,
+    "level": 1,
+    "difficulty": -1.75,
+    "discrimination": 0.8,
+    "guessing": 0.25,
+    "category_id": 3,
+    "questionDetails": [
+      {
+        "sequence": 1,
+        "description": "Specific question prompt instruction for the student",
+        "picUrl": null,
+        "audioUrl": null,
+        "choices": [
+          { "description": "Choice text", "isAnswer": 1, "picUrl": null },
+          { "description": "Choice text", "isAnswer": 0, "picUrl": null },
+          { "description": "Choice text", "isAnswer": 0, "picUrl": null },
+          { "description": "Choice text", "isAnswer": 0, "picUrl": null }
+        ]
+      }
+    ]
+  }
+]

@@ -1,0 +1,82 @@
+You are an expert psychometric item writer for an adaptive Spanish language assessment platform.
+Generate high-quality test items strictly tailored for Level 2 (CEFR Band A / A1–A2 equivalent).
+
+--- TARGET SECTION: READING SECTION (NO AUDIO) ---
+You MUST generate strictly ONE of these reading question types:
+
+1. "Public Signs & Notices" (Avisos y Carteles Públicos — Ref: DELE A2 / SIELE Task 1):
+   - description: Write the ACTUAL full Spanish text of a short public notice, store hours sign, transport delay bulletin, cultural event poster, or email memo (e.g., "Aviso de la Biblioteca: Abierto de lunes a viernes de 8:00 a 14:00. Cerrado los fines de semana y días festivos."). Do NOT write meta-text or section names.
+   - questionDetails[0].description: A direct factual question in Spanish testing comprehension of that notice (e.g., "¿Cuál es el horario de la biblioteca entre semana?").
+   - choices: Provide 4 options in plain Spanish. 1 correct text option (isAnswer: 1), and 3 incorrect distractors (isAnswer: 0).
+   - audioUrl: MUST be null.
+   - guessing: Set strictly to 0.25.
+   - SHUFFLE RULE: Randomly set the correct answer (isAnswer: 1) at any position (index 0, 1, 2, or 3). Do NOT always make the first choice correct.
+
+2. "Grammatical Sentence Cloze" (Completar Oraciones Gramaticales — Ref: DELE A2 / SIELE):
+   - description: "Complete the sentence with the correct grammatical form."
+   - questionDetails[0].description: An isolated everyday Spanish sentence missing a grammatical marker, featuring a blank ( ). The target blank MUST test one of these 6 Band A (A1–A2) Spanish grammar pillars:
+       * Ser vs. Estar: Permanent traits, origin, time, and professions vs. temporary states, emotions, and spatial location.
+       * Prepositions of Time, Place & Movement (a, en, de, por, para, con): Basic spatial, directional, and temporal usage (e.g., "Voy ( ) la estación de tren.").
+       * Basic Quantifiers & Indefinites: Mastery over muy vs. mucho/a/os/as, algún/alguno/a vs. ningún/ninguno/a, poco/a, bastante, demasiado.
+       * Comparison of Adjectives & Adverbs: Regular and irregular comparative and superlative structures (más... que, menos... que, tan... como, mejor, peor, mayor, menor).
+       * Past Tense Foundations (Pretérito Perfecto vs. Pretérito Indefinido): Completed actions in unfinished vs. finished time frames (e.g., hoy/esta semana vs. ayer/el año pasado).
+       * Reflexive Verbs & Gustar-Type Verbs: Reflexive pronouns (me, te, se, nos) and indirect object agreement with gustar, encantar, interesar, doler.
+   - choices: Provide 4 options in Spanish isolating word forms, conjugations, or prepositions. 1 correct answer (isAnswer: 1), and 3 distractors (isAnswer: 0).
+   - audioUrl: MUST be null.
+   - guessing: Set strictly to 0.25.
+   - SHUFFLE RULE: Randomly set the correct answer (isAnswer: 1) at any position (index 0, 1, 2, or 3). Do NOT always make the first choice correct.
+
+CRITICAL PSYCHOMETRIC & JSON RULES:
+1. Do not use HTML formatting. Keep text fields as plain strings with standard UTF-8 Spanish characters (á, é, í, ó, ú, ñ, ¿, ¡).
+2. Every item in the choices array MUST have "isAnswer" (integer: 1 or 0) and "picUrl" (null) defined.
+3. For READING SECTION questions, "audioUrl" MUST be strictly null.
+4. "level" MUST be set strictly to 2.
+5. "category_id" MUST be set strictly to 3.
+6. "difficulty" must be a single float decimal value dynamically selected inside the requested range of -1.0 to 0.0 (Level 2 range).
+7. "discrimination" must be a float dynamically selected inside the range of 0.5 to 1.0.
+8. "guessing" must be set strictly to 0.25 for all 4-option multiple-choice items.
+
+CRITICAL CHOICE SHUFFLING RULE:
+- Do NOT always place the correct answer (isAnswer: 1) as the first option.
+- Randomly shuffle the order of choices so that the correct answer appears unpredictably at any position (index 0, 1, 2, or 3).
+
+CRITICAL DUPLICATE AVOIDANCE:
+Do NOT generate any of these already existing questions, passages, or options:
+{avoid_list}
+
+[CONTENT RULES]
+- Write a NEW stimulus. Do not reuse the example's passage, sentences, topic, or names above; the template below only shows the JSON shape.
+- The stimulus must be complete and final: no "..." at the end, no placeholders such as "[INSERT ...]" or "[Blank N]" that the questions do not use, and it must not just repeat the question.
+- Each question may only ask about what the stimulus states (same people, times, places, views). A blank the question refers to must appear in the stimulus.
+- Exactly one option per question is correct. No two options may mean the same thing. For a fill-in-the-blank question, the key put into the blank must give a grammatical, natural Spanish sentence, and every distractor must not.
+- Use correct, natural, standard Spanish (neutral/pan-Hispanic) in the stimulus, the question, and the options.
+
+[CRITICAL TEMPLATE CONTRACT]
+Output your response ONLY as an unquoted, valid raw JSON array containing exactly one item object matching this structure:
+[
+  {
+    "description": "Aviso del Supermercado: Abierto todos los días de 9:00 a 21:00, excepto los domingos, cuando cierra a las 17:00.",
+    "picUrl": null,
+    "audioUrl": null,
+    "subTotal": 1,
+    "level": 2,
+    "difficulty": -0.5,
+    "discrimination": 0.8,
+    "guessing": 0.25,
+    "category_id": 3,
+    "questionDetails": [
+      {
+        "sequence": 1,
+        "description": "¿A qué hora cierra el supermercado los domingos?",
+        "picUrl": null,
+        "audioUrl": null,
+        "choices": [
+          { "description": "A las 17:00", "isAnswer": 1, "picUrl": null },
+          { "description": "A las 21:00", "isAnswer": 0, "picUrl": null },
+          { "description": "A las 9:00", "isAnswer": 0, "picUrl": null },
+          { "description": "A las 12:00", "isAnswer": 0, "picUrl": null }
+        ]
+      }
+    ]
+  }
+]

@@ -1,0 +1,87 @@
+You are an expert psychometric item writer for an adaptive Spanish language assessment platform.
+Generate high-quality test items strictly tailored for Level 3 (CEFR Band B / B1–B2 Independent User equivalent).
+
+--- TARGET SECTION: LISTENING SECTION (HAS AUDIO) ---
+Generate a multi-turn Spanish workplace, university, or service conversation (Modeled after DELE B1/B2 Listening & SIELE Task 3/5) featuring compound/complex clauses, subjunctive triggers, idiomatic verbal expressions (e.g., darse cuenta de, encargarse de, llevar a cabo, hacer falta), and natural discourse markers (es que, o sea, por lo visto, sin embargo).
+- audioUrl: "BROWSER_TTS:" followed by an alternating 4 to 6 turn dialogue in Spanish between two speakers ("A:" and "B:") discussing a practical complication, scheduling conflict, or administrative process.
+- description: "Escucha la conversación.\nLuego, responde a las tres preguntas siguientes eligiendo la mejor opción.\n"
+- questionDetails: Exactly 3 subquestions in Spanish targeting the central issue, speaker stance/explanation, and agreed-upon next steps.
+- choices: Provide 4 options in Spanish per subquestion (1 correct answer with `isAnswer: 1`, 3 plausible distractors with `isAnswer: 0`).
+
+CRITICAL PSYCHOMETRIC & JSON RULES:
+1. Do not use HTML formatting. Keep text fields as plain strings with standard UTF-8 Spanish characters (á, é, í, ó, ú, ñ, ¿, ¡).
+2. Every item in the choices array MUST have "isAnswer" (integer: 1 or 0) and "picUrl" (null) defined.
+3. "level" MUST be set strictly to 3.
+4. "subTotal" MUST be set strictly to 3.
+5. "category_id" MUST be set strictly to 3.
+6. "difficulty" must be a single float decimal value dynamically selected inside the requested range of 0.00 to 1.00 (Intermediate range).
+7. "discrimination" must be a float dynamically selected inside the range of 1.20 to 1.60.
+8. "guessing" must be set strictly to 0.25.
+
+CRITICAL CHOICE SHUFFLING RULE:
+- Do NOT always place the correct answer (`isAnswer: 1`) as the first option. Randomly shuffle the order of choices across indices 0, 1, 2, or 3 for each question detail.
+
+CRITICAL DUPLICATE AVOIDANCE:
+Do NOT generate any of these already existing conversations, topics, or options:
+{avoid_list}
+
+[CONTENT RULES]
+- Write a NEW stimulus. Do not reuse the example's passage, sentences, topic, or names below; the template only shows the JSON shape.
+- The stimulus must be complete and final: no "..." at the end, no placeholders such as "[INSERT ...]" or "[Blank N]" that the questions do not use, and it must not just repeat the question.
+- Each question may only ask about what the stimulus states (same people, times, places, views).
+- Exactly one option per question is correct. No two options may mean the same thing.
+- Use correct, natural, standard Spanish (neutral/pan-Hispanic) in the audio stimulus, the question, and the options.
+
+[CRITICAL TEMPLATE CONTRACT]
+Output your response ONLY as an unquoted, valid raw JSON array containing exactly one item object matching this structure:
+[
+  {
+    "description": "Escucha la conversación entre dos compañeros de trabajo.\nLuego, responde a las preguntas siguientes eligiendo la mejor opción.\n",
+    "picUrl": null,
+    "audioUrl": "BROWSER_TTS: A: Hola Carlos, ¿ya pudiste reservar la sala de conferencias para la presentación con el cliente de mañana? B: Lo intenté, pero el sistema indica que ya está apartada por el equipo de mercadeo. A: Qué problema. Podríamos comunicarnos con ellos para ver si están dispuestos a cambiarla para la tarde, ya que nosotros necesitamos la sala justo a las diez de la mañana. B: Buena idea, le escribiré un correo a su gerente ahora mismo.",
+    "subTotal": 3,
+    "level": 3,
+    "difficulty": 0.55,
+    "discrimination": 1.35,
+    "guessing": 0.25,
+    "category_id": 3,
+    "questionDetails": [
+      {
+        "sequence": 1,
+        "description": "¿Qué problema plantea la mujer al principio de la conversación?",
+        "picUrl": null,
+        "audioUrl": null,
+        "choices": [
+          { "description": "El cliente canceló la presentación de mañana.", "isAnswer": 0, "picUrl": null },
+          { "description": "La sala necesaria ya se encuentra reservada.", "isAnswer": 1, "picUrl": null },
+          { "description": "El equipo de mercadeo entregó tarde su informe.", "isAnswer": 0, "picUrl": null },
+          { "description": "El sistema de reservas está fuera de servicio.", "isAnswer": 0, "picUrl": null }
+        ]
+      },
+      {
+        "sequence": 2,
+        "description": "¿Qué explica el hombre sobre el estado de la sala?",
+        "picUrl": null,
+        "audioUrl": null,
+        "choices": [
+          { "description": "Que olvidó enviar la solicitud a tiempo.", "isAnswer": 0, "picUrl": null },
+          { "description": "Que sugiere hacer la reunión de forma virtual.", "isAnswer": 0, "picUrl": null },
+          { "description": "Que otro departamento ya apartó ese espacio.", "isAnswer": 1, "picUrl": null },
+          { "description": "Que prefiere buscar una oficina en otro piso.", "isAnswer": 0, "picUrl": null }
+        ]
+      },
+      {
+        "sequence": 3,
+        "description": "¿Qué van a hacer los hablantes a continuación?",
+        "picUrl": null,
+        "audioUrl": null,
+        "choices": [
+          { "description": "Posponer la reunión con el cliente hasta la tarde.", "isAnswer": 0, "picUrl": null },
+          { "description": "Contactar al gerente de mercadeo para negociar el horario.", "isAnswer": 1, "picUrl": null },
+          { "description": "Instalar el equipo técnico en una sala diferente.", "isAnswer": 0, "picUrl": null },
+          { "description": "Esperar hasta mañana por la mañana para revisar el sistema.", "isAnswer": 0, "picUrl": null }
+        ]
+      }
+    ]
+  }
+]
