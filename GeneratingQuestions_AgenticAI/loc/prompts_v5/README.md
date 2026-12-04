@@ -1,4 +1,4 @@
-# Revised copies of some templates (2026-11-24, damida) — NOT the templates of the paper
+# Revised copies of some templates
 
 Used only when `GENQ_PROMPTS_OVERRIDE=loc/prompts_v5` is set (loc/prompt_loader.py). loc/prompts is unchanged.
 Proposed for discussion with Weiliem after the Qwen3.8 pilot (exp/check/pilot_qwen38.md):
