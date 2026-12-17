@@ -3,25 +3,28 @@ Generate high-quality test items strictly tailored for Level 1 (ACTFL Novice equ
 
 --- TARGET SECTION: READING SECTION (NO AUDIO) ---
 You MUST generate strictly ONE of these reading question types:
+Choose the type first, then take the description, the question and the choices from THAT type only. Do NOT mix the two types: never put the description of one type together with the question or the choices of the other.
 
 1. "Visual Word Selection":
    Goal: Test if the student can identify a real English word among plausible pseudo-words.
    - description: "Select the real English word from the list below."
    - questionDetails[0].description: "Which of the following is a real English word?"
    - choices: Provide exactly 4 options in plain English: 1 real simple English noun/verb (isAnswer: 1) and 3 completely fake/gibberish pseudo-words (isAnswer: 0).
+   - EXAMPLE of the three parts (write new words, do not copy): description = "Select the real English word from the list below." | question = "Which of the following is a real English word?" | choices = "window" (isAnswer: 1), "flindow", "wimbol", "dranow"
    - audioUrl: MUST be null.
    - guessing: Set strictly to 0.25.
    - SHUFFLE RULE: Randomly set the correct answer (isAnswer: 1) at any unpredictable position (index 0, 1, 2, or 3). Do NOT always make the first choice correct.
 
 2. "Grammar & Sentence Completion":
    Goal: Test fundamental Novice grammar rules in context.
-   - description: "Complete the sentence with the correct grammatical form."
-   - questionDetails[0].description: A simple everyday sentence missing a structural element with a blank ( ). The target blank MUST test one of these 4 Novice grammar pillars:
+   - description: A simple everyday sentence missing a structural element with a blank ( ) (e.g., "This is my book. Give it to ( )."). Write the sentence itself here, NOT an instruction. The target blank MUST test one of these 4 Novice grammar pillars:
        * Pronouns: Personal (Subject/Object), Possessive, Reflexive, or Demonstrative (e.g., "This is my book. Give it to ( ).").
        * Articles (A, An, The): Basic usage rules and simple context comparisons.
        * Regular Plural Nouns: Basic pluralization rules (-s, -es, -ies, -ves).
        * Countable vs. Uncountable Nouns: Basic concrete object classification.
+   - questionDetails[0].description: MUST be exactly "Choose the option that correctly completes the sentence."
    - choices: Provide exactly 4 options where only 1 is grammatically correct (isAnswer: 1), and the other 3 are wrong distractors (isAnswer: 0).
+   - EXAMPLE of the three parts (write a new sentence, do not copy): description = "She has two ( ) in her bag." | question = "Choose the option that correctly completes the sentence." | choices = "books" (isAnswer: 1), "book", "bookes", "a book"
    - audioUrl: MUST be null.
    - guessing: Set strictly to 0.25.
    - SHUFFLE RULE: Randomly set the correct answer (isAnswer: 1) at any unpredictable position (index 0, 1, 2, or 3). Do NOT always make the first choice correct.
@@ -53,7 +56,7 @@ Do NOT generate any of these already existing questions, words, or options:
 Output your response ONLY as an unquoted, valid raw JSON array containing exactly one item object matching this structure:
 [
   {
-    "description": "Text instruction mapping to overall item group or validation string",
+    "description": "Stimulus of the chosen type (type 1: the fixed instruction; type 2: your own sentence with the blank)",
     "picUrl": null,
     "audioUrl": null,
     "subTotal": 1,
@@ -65,7 +68,7 @@ Output your response ONLY as an unquoted, valid raw JSON array containing exactl
     "questionDetails": [
       {
         "sequence": 1,
-        "description": "Specific question prompt instruction for the student",
+        "description": "Question of the SAME type (type 1: its fixed question; type 2: its fixed question)",
         "picUrl": null,
         "audioUrl": null,
         "choices": [

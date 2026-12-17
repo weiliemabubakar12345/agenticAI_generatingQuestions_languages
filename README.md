@@ -85,7 +85,7 @@ Omit `--no-audio` to enable Edge-TTS for listening items. Audio synthesis requir
 
 ## Languages and target levels
 
-The supplied assessment templates and validator support `en`, `ja`, `ko`, `zhs`, and `zht`. Although the argument parser accepts additional language codes, those do not have the same supplied templates or validation support.
+The supplied assessment templates and validator support `en`, `ja`, `ko`, `zhs`, and `zht`, the five languages of the paper. Spanish (`es`) was added afterwards: it has templates and validator support (see [Spanish](#spanish) below) but no experimental results. Although the argument parser accepts additional language codes, those do not have supplied templates or validation support.
 
 The project levels describe increasing stimulus complexity:
 
@@ -97,11 +97,25 @@ The project levels describe increasing stimulus complexity:
 The vocabulary code gate uses the bands defined in `validator/vocab.py`:
 
 - **English:** L1 below A1 as a project target; L2 A1–A2; L3 B1–B2; L4 C1–C2.
+- **Spanish:** the same CEFR bands as English. The word list stops at C1, so band 4 holds C1 words only.
 - **Japanese:** L1 below N5 as a project target; L2 N5–N4; L3 N3–N2; L4 N1.
 - **Korean:** L1 below TOPIK 1 as a project target; L2 TOPIK 1–2; L3 TOPIK 3–4; L4 TOPIK 5–6.
 - **Chinese:** L1 TOCFL Novice 1–2; L2 Band A; L3 Band B; L4 Band C. The code gate shares these bands across Simplified and Traditional Chinese and loads a separate word list for each script.
 
 These are project mappings, not calibrated equivalences between proficiency frameworks. The English, Japanese, and Korean lists do not distinguish vocabulary below their lowest listed level: for L1, the gate can flag harder vocabulary but cannot establish a below-scale level. Vocabulary alone also cannot establish an item's grammatical or reading difficulty.
+
+### Spanish
+
+Spanish uses the templates in `loc/prompts/es/` and the same validation stages as the other languages:
+
+- **Word list:** `data/vocab/es.csv` is built from ELELex (CEFRLex project, CENTAL, UCLouvain; CC BY-NC-SA 4.0) with `python tools/fetch_vocab.py es`. A lemma takes the first CEFR level at which it occurs in the source corpus. The list holds lemmas, so the code gate also tries plural and feminine forms; it does not lemmatize verb forms.
+- **Rule checks:** passage length is counted in words; the person check knows Spanish titles (Sr., señora, don, ...); Spanish connectives that mean the same are treated as duplicate keys; Spanish blank wording is recognized.
+- **Language rules:** á, é, í, ó, ú, ü and ñ are not treated as foreign characters. A new hold, `inverted_punctuation`, flags a question or exclamation that lacks its opening or closing mark (¿ ? ¡ !).
+- **Reviewer, solver, and language judge:** these are told the item is Spanish and use the CEFR level labels.
+
+Two checks are not applied to Spanish because they are not calibrated for it: the Level-4 lexical hold of `--validator-v2` (advanced Spanish words are mostly outside the list, so a C1-style passage would be held) and the level model of `--validator-v3`. `validator/level_check.py` can still profile Spanish text; that needs `python -m spacy download es_core_news_sm`.
+
+In the sentence-completion task of the Level 1 and Level 2 reading templates (Spanish and English), the sentence with the blank is the stimulus (`description`) and the question is a fixed instruction. Until 2026-12-17 these templates put the instruction in the stimulus and the blank in the question; the rule checks reject that layout (`blank_missing`) and the blind solver holds it. The English templates used for the paper are kept in `data_release/templates/`.
 
 ## Validation options
 
@@ -189,7 +203,7 @@ Validated generation saves progress after each round, caps rounds at `max(10, co
 
 ## Vocabulary resources
 
-Vocabulary files live in `GeneratingQuestions_AgenticAI/data/vocab/`. The gate uses English and Korean Re-RIGHT resources, a Japanese JLPT list, and Chinese TOCFL-based resources supplemented with HSK-only entries. Chinese script-specific files are `zhs.csv` and `zht.csv`; manual corrections are applied through `overrides.csv`. Set `VOCAB_DIR` to use another resource directory.
+Vocabulary files live in `GeneratingQuestions_AgenticAI/data/vocab/`. The gate uses English and Korean Re-RIGHT resources, a Japanese JLPT list, Chinese TOCFL-based resources supplemented with HSK-only entries, and the Spanish ELELex list (`es.csv`). Chinese script-specific files are `zhs.csv` and `zht.csv`; manual corrections are applied through `overrides.csv`. Set `VOCAB_DIR` to use another resource directory.
 
 The default code gate logs a warning and continues without vocabulary facts when its list is unavailable. Optional lexical checks require their supporting resources and tokenizers. Missing words, incomplete coverage, and different source definitions limit the conclusions that can be drawn from list membership.
 

@@ -13,14 +13,14 @@ You MUST generate strictly ONE of these reading question types:
    - SHUFFLE RULE: Randomly set the correct answer (isAnswer: 1) at any position (index 0, 1, 2, or 3). Do NOT always make the first choice correct.
 
 2. "Grammatical Sentence Cloze" (Ref: TOEIC Part 5):
-   - description: "Complete the sentence with the correct grammatical form."
-   - questionDetails[0].description: An isolated everyday sentence missing a grammatical marker, featuring a blank ( ). The target blank MUST test one of these 6 Band A grammar pillars:
+   - description: An isolated everyday sentence missing a grammatical marker, featuring a blank ( ) (e.g., "There are not ( ) chairs for everyone."). Write the sentence itself here, NOT an instruction. The target blank MUST test one of these 6 Band A grammar pillars:
        * Irregular & Special Plural Nouns: Vowel changes, identical forms, or context-dependent plurals (e.g., fish vs. fishes).
        * Article Omission & Special Cases: Omission during generalizations, meals, proper nouns, and unique geographical/landmark usage rules.
        * Basic Quantifiers: Mastery over Too vs. Enough, Some vs. Any, Much vs. Many, Few vs. Little, A Few vs. A Little, Every vs. Each.
        * Comparison of Adjectives: Positive, comparative, and superlative forms, alongside irregular modifiers (e.g., good/better/best, farther vs. further).
        * Possessive Case: Application of apostrophes ('s vs. s') for singular, plural, compound, joint, separate possession, or "of + noun".
        * Collective Nouns: Verb agreement criteria depending on group unity vs. individual actions.
+   - questionDetails[0].description: MUST be exactly "Choose the option that correctly completes the sentence."
    - choices: Provide 4 options isolating word forms or prepositions. 1 correct answer (isAnswer: 1), and 3 distractors (isAnswer: 0).
    - audioUrl: MUST be null.
    - guessing: Set strictly to 0.25.

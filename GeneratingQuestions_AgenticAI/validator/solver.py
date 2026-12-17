@@ -26,7 +26,7 @@ from typing import Any, Dict
 logger = logging.getLogger(__name__)
 
 LANG_NAME = {"en": "English", "ja": "Japanese", "ko": "Korean", "zhs": "Chinese (Simplified)",
-             "zht": "Chinese (Traditional)"}
+             "zht": "Chinese (Traditional)", "es": "Spanish"}
 
 PROMPT = """You are an expert {lang_name} teacher taking a {lang_name} language test ({section} section).
 The item below was written by an AI and MAY BE BROKEN. Do not assume it is well-formed. You are NOT told the key.

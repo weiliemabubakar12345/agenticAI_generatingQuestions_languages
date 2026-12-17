@@ -391,5 +391,84 @@ class WrongWord(unittest.TestCase):          # 2026-11-26: a Traditional word th
             self.assertEqual(wrong_words(ok), [], ok)
 
 
+class Spanish(unittest.TestCase):          # Spanish (lang "es"): word list ELELex, rule checks, language rules, lexical check
+    PASSAGE = ("La biblioteca municipal abre de lunes a viernes a las nueve de la mañana y cierra a las ocho de la tarde. Los sábados solo abre por la "
+               "mañana y los domingos permanece cerrada. Para sacar libros hace falta un carné, que es gratuito para los vecinos del barrio.")
+
+    def lcodes(self, item, level=2):
+        return [i.code for i in check_item(item, "es", level, lang_rules=True)]
+
+    def test_clean_items(self):
+        blank = it("María ( ) en la casa.", "Elige la palabra que completa la oración.", ["está", "estamos", "están", "estoy"])
+        self.assertEqual(codes(blank, "es", 1), [])
+        self.assertEqual(self.lcodes(blank, 1), [])
+        # the layout of the L1/L2 sentence-completion task (templates changed 2026-12-17): the sentence with the blank is the stimulus, the question is fixed
+        new_es = it("Voy ( ) la estación de tren.", "Elige la opción que completa correctamente la oración.", ["a", "en", "de", "con"])
+        new_en = it("I have ( ) orange in my bag.", "Choose the option that correctly completes the sentence.", ["an", "a", "the", "some"])
+        for level in (1, 2):
+            for v2 in (False, True):
+                self.assertEqual(codes(new_es, "es", level, v2=v2), [])
+                self.assertEqual(codes(new_en, "en", level, v2=v2), [])
+            self.assertEqual(self.lcodes(new_es, level), [])
+        # the old layout (stimulus = the instruction, blank only in the question) is still rejected
+        self.assertIn("blank_missing", codes(it("Complete the sentence with the correct grammatical form.", "María ( ) en la casa.", ["está", "estamos", "están", "estoy"]), "es", 1))
+        reading = it(self.PASSAGE, "¿A qué hora cierra la biblioteca los viernes?", ["A las ocho de la tarde", "A las nueve de la mañana", "Al mediodía", "No abre"])
+        self.assertEqual(codes(reading, "es", 3), [])
+        self.assertEqual(self.lcodes(reading, 3), [])       # á é í ó ú ñ ¿ are Spanish, not a foreign script
+
+    def test_blank_missing(self):
+        item = it("María está en la casa.", "¿Qué palabra completa la oración?", ["está", "estamos", "están", "estoy"])
+        self.assertIn("blank_missing", codes(item, "es", 2))
+        self.assertNotIn("blank_missing", codes(it("María ( ) en la casa.", "¿Qué palabra completa la oración?", ["está", "estamos", "están", "estoy"]), "es", 2))
+        # the Spanish verb form "complete" is not the English word of the v1 pattern
+        self.assertNotIn("blank_missing", codes(it(self.PASSAGE, "¿Qué debe hacer el vecino para que su solicitud se complete?", list("abcd")), "es", 3))
+
+    def test_text_too_short_counts_words(self):
+        self.assertIn("text_too_short", codes(it("La biblioteca abre a las nueve y cierra a las ocho.", "¿Cuándo abre?", list("abcd")), "es", 3))
+        self.assertNotIn("text_too_short", codes(it(self.PASSAGE, "¿Cuándo abre?", list("abcd")), "es", 3))
+
+    def test_person(self):
+        text = self.PASSAGE + " El señor García trabaja allí desde hace veinte años."
+        self.assertNotIn("person_not_in_text", codes(it(text, "¿Desde cuándo trabaja el Sr. García en la biblioteca?", list("abcd")), "es", 3))
+        self.assertIn("person_not_in_text", codes(it(text, "¿Desde cuándo trabaja la señora Morales en la biblioteca?", list("abcd")), "es", 3))
+
+    def test_synonymous_options(self):
+        item = it("Llovía mucho; ( ), salimos a pasear.", "¿Qué conector completa la oración?", ["sin embargo", "no obstante", "porque", "cuando"])
+        self.assertIn("synonymous_options", codes(item, "es", 3))
+
+    def test_language_rules(self):
+        self.assertIn("foreign_script", self.lcodes(it("Mi amigo François vive en Madrid.", "¿Dónde vive?", ["En Madrid", "En París", "En Roma", "En Lima"])))
+        self.assertIn("foreign_script", self.lcodes(it("Me gusta el 寿司 de este restaurante.", "¿Qué le gusta?", list("abcd"))))
+        self.assertIn("inverted_punctuation", self.lcodes(it("Hola, Carlos. Qué tal estás?", "¿Cómo saluda?", list("abcd"))))
+        self.assertIn("inverted_punctuation", self.lcodes(it("Hola, Carlos.", "Cómo saluda la mujer?", list("abcd"))))
+        self.assertNotIn("inverted_punctuation", self.lcodes(it("¡Hola, Carlos! ¿Qué tal estás?", "¿Cómo saluda la mujer?", ["¡Hola!", "Adiós", "Gracias", "Perdón"])))
+
+    def test_word_list(self):
+        from validator import vocab
+        if not vocab.available("es"):
+            self.skipTest("data/vocab/es.csv not installed (tools/fetch_vocab.py es)")
+        self.assertEqual(vocab.check_text("Manzana", "es", 1)["status"], "in_level")
+        self.assertEqual(vocab.check_text("casas", "es", 1)["status"], "in_level")           # plural -> lemma
+        self.assertEqual(vocab.check_text("roja", "es", 1)["status"], "in_level")            # feminine -> lemma
+        self.assertEqual(vocab.check_text("paradigma", "es", 1)["status"], "above_level")
+        self.assertEqual(vocab.check_text("casa", "es", 4)["status"], "below_level")
+        self.assertEqual(vocab.check_text("plontaro", "es", 1)["status"], "not_found")
+        self.assertEqual(vocab.check_text("¿Dónde está la casa?", "es", 1)["unknown"], ["está"])   # ¿ ? are not part of a token; verb forms are not lemmatized here
+
+    def test_lexical_level(self):
+        from validator import level_check
+        if not level_check.available("es"):
+            self.skipTest("spacy with es_core_news_sm, or data/vocab/es.csv, not installed")
+        easy = it("Me llamo Ana y vivo en una casa grande con mi familia. Tengo un perro y dos gatos. Todos los días voy a la escuela con mi hermano y por la "
+                  "tarde como en casa con mis padres. Me gusta leer libros y jugar con mis amigos en el parque.", "¿Con quién vive Ana?", list("abcd"))
+        f = level_check.level_facts(easy, "es", 4)
+        self.assertGreater(f["coverage"], 0.8)
+        self.assertLess(f["reach"], 0.20)
+        self.assertEqual(f["bands"][4], 0)
+        # the facts are there for analysis, but the L4 hold and the level model are not applied to Spanish (not calibrated for the Spanish list)
+        self.assertNotIn("lexical_too_easy", codes(easy, "es", 4, v2=True))
+        self.assertNotIn("level_model_hold", codes_v3(easy, "es", 4))
+
+
 if __name__ == "__main__":
     unittest.main()

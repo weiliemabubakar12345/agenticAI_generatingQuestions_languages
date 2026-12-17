@@ -31,9 +31,10 @@ ITEM_PROMPT = PROMPTS_DIR / "evaluate_item.txt"
 SPEC_LINES, SPEC_CHARS = 14, 1400          # same excerpt of the template as tools/judge_items.py
 FULL_SPEC_CHARS = 6000                     # prompt "item2": the whole template of the claimed level
 SCRIPT_NOTE = {"zht": "Traditional Chinese characters only", "zhs": "Simplified Chinese characters only",
-               "ja": "standard Japanese script", "ko": "Hangul", "en": "standard English spelling"}
+               "ja": "standard Japanese script", "ko": "Hangul", "en": "standard English spelling",
+               "es": "standard Spanish spelling (written accents, ñ, opening ¿ and ¡)"}
 LANGUAGE = {"en": "English", "ja": "Japanese", "ko": "Korean", "zhs": "Chinese (Simplified)",
-            "zht": "Chinese (Traditional)"}
+            "zht": "Chinese (Traditional)", "es": "Spanish"}
 
 
 def level_spec(lang: str, level: int, section: str, full: bool = False) -> str:

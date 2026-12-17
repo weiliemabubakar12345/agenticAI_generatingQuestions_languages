@@ -3,25 +3,28 @@ Generate high-quality test items strictly tailored for Level 1 (ACTFL Novice / P
 
 --- TARGET SECTION: READING SECTION (NO AUDIO) ---
 You MUST generate strictly ONE of these reading question types:
+Choose the type first, then take the description, the question and the choices from THAT type only. Do NOT mix the two types: never put the description of one type together with the question or the choices of the other.
 
 1. "Visual Word Selection" (Selección de Palabra Real):
    Goal: Test if the student can identify a real, high-frequency Spanish word among plausible orthographic pseudo-words.
    - description: "Select the real Spanish word from the list below."
    - questionDetails[0].description: "¿Cuál de las siguientes es una palabra real en español?"
    - choices: Provide exactly 4 options in plain Spanish text: 1 real, everyday Novice Spanish noun/verb/adjective with proper orthography/accents (isAnswer: 1) and 3 completely fake/gibberish Spanish-looking pseudo-words (isAnswer: 0) (e.g., real: "manzana", pseudo: "plontaro", "brenida", "cuspel").
+   - EXAMPLE of the three parts (write new words, do not copy): description = "Select the real Spanish word from the list below." | question = "¿Cuál de las siguientes es una palabra real en español?" | choices = "ventana" (isAnswer: 1), "ventino", "brentana", "vantela"
    - audioUrl: MUST be null.
    - guessing: Set strictly to 0.25.
    - SHUFFLE RULE: Randomly set the correct answer (isAnswer: 1) at any unpredictable position (index 0, 1, 2, or 3). Do NOT always make the first choice correct.
 
 2. "Grammar & Sentence Completion" (Completar Oraciones Básicas):
    Goal: Test fundamental Novice Spanish grammar rules in everyday context.
-   - description: "Complete the sentence with the correct grammatical form."
-   - questionDetails[0].description: A simple everyday Spanish sentence missing a structural element with a blank ( ). The target blank MUST test one of these 4 Novice Spanish grammar pillars:
+   - description: A simple everyday Spanish sentence missing a structural element with a blank ( ) (e.g., "María ( ) en la casa."). Write the sentence itself here, NOT an instruction. The target blank MUST test one of these 4 Novice Spanish grammar pillars:
        * Definite & Indefinite Articles (el, la, los, las, un, una, unos, unas): Basic gender and number agreement (e.g., "Yo tengo ( ) libro rojo.").
        * Subject & Direct Object Pronouns (yo, tú, él, ella, nosotros, me, te, lo, la): Basic personal reference (e.g., "( ) somos estudiantes de español.").
        * Basic Present Tense High-Frequency Verbs (ser, estar, tener, ir): Singular/plural conjugation in concrete contexts (e.g., "María ( ) en la casa.").
        * Noun & Adjective Gender/Number Agreement (-o/-a, -os/-as, -es): Basic concrete object classification (e.g., "Las mesas son ( ).").
+   - questionDetails[0].description: MUST be exactly "Elige la opción que completa correctamente la oración."
    - choices: Provide exactly 4 options in Spanish where only 1 is grammatically correct (isAnswer: 1), and the other 3 are grammatically invalid distractors (isAnswer: 0).
+   - EXAMPLE of the three parts (write a new sentence, do not copy): description = "Mi hermana ( ) doce años." | question = "Elige la opción que completa correctamente la oración." | choices = "tiene" (isAnswer: 1), "tienes", "tengo", "tienen"
    - audioUrl: MUST be null.
    - guessing: Set strictly to 0.25.
    - SHUFFLE RULE: Randomly set the correct answer (isAnswer: 1) at any unpredictable position (index 0, 1, 2, or 3). Do NOT always make the first choice correct.
@@ -53,7 +56,7 @@ Do NOT generate any of these already existing questions, words, or options:
 Output your response ONLY as an unquoted, valid raw JSON array containing exactly one item object matching this structure:
 [
   {
-    "description": "Text instruction mapping to overall item group or validation string",
+    "description": "Stimulus of the chosen type (type 1: the fixed instruction; type 2: your own sentence with the blank)",
     "picUrl": null,
     "audioUrl": null,
     "subTotal": 1,
@@ -65,7 +68,7 @@ Output your response ONLY as an unquoted, valid raw JSON array containing exactl
     "questionDetails": [
       {
         "sequence": 1,
-        "description": "Specific question prompt instruction for the student",
+        "description": "Question of the SAME type (type 1: its fixed question; type 2: its fixed question)",
         "picUrl": null,
         "audioUrl": null,
         "choices": [

@@ -5,7 +5,7 @@ Two environments: `../.venv_genq` (generation, judges, tables) and `../.venv_lex
 `lexical_profile.py`, `validator_compare.py`, `check_bank.py --v2`). Scripts that write into `exp/` never overwrite a result of another script.
 
 ## 1. Word lists and band checks
-`fetch_vocab.py`, `build_zh_list.py`, `build_zh_tocfl.py` (build `data/vocab/`), `check_bands.py`, `check_vocab.py`, `check_item_vocab.py`, `sweep_bands.py`, `sweep_validators.py`
+`fetch_vocab.py` (`fetch_vocab.py es` builds the Spanish list `data/vocab/es.csv` from ELELex), `build_zh_list.py`, `build_zh_tocfl.py` (build `data/vocab/`), `check_bands.py`, `check_vocab.py`, `check_item_vocab.py`, `sweep_bands.py`, `sweep_validators.py`
 
 ## 2. Generation runs and format adherence
 `run_format_matrix.sh`, `run_format_subset.sh`, `score_format.py`, `probe_model.py`, `make_converted_run.py` (Chinese twin bank in the other script), `make_round3.py` (merge of the final data, round 3 = v3)

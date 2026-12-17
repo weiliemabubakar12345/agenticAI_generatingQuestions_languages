@@ -2,7 +2,7 @@
 Level vocabulary lookup for the validator (code gate).
 
 WHAT THIS IS: a deterministic lookup of a word against a published level word list
-(JLPT / CEFR / TOPIK / HSK). It turns "is this word at the right level?" from an opinion
+(JLPT / CEFR / TOPIK / HSK; Spanish: ELELex, CEFR A1-C1). It turns "is this word at the right level?" from an opinion
 the reviewer model has to guess into a FACT it is handed. It is not a judge: a word absent
 from the list is reported as absent, not as wrong, because the lists are incomplete.
 
@@ -46,6 +46,9 @@ LEVEL_BANDS = {
     # en: L1 "below A1" is the analogous reading (the supervisor named only JLPT and TOPIK) - to confirm.
     "en": {1: (None, "A1"), 2: ("A1", "A2"), 3: ("B1", "B2"), 4: ("C1", "C2")},
     "ko": {1: (None, "TOPIK1"), 2: ("TOPIK1", "TOPIK2"), 3: ("TOPIK3", "TOPIK4"), 4: ("TOPIK5", "TOPIK6")},
+    # es: the same CEFR reading as en (not confirmed by the supervisor). The list (ELELex, data/vocab/es.csv, built by
+    # tools/fetch_vocab.py es) stops at C1, so band 4 holds C1 words only.
+    "es": {1: (None, "A1"), 2: ("A1", "A2"), 3: ("B1", "B2"), 4: ("C1", "C2")},
     # zh: the supervisor's TOCFL 2.0 list plus the HSK-only words (data/vocab/zh_tocfl.csv, built by
     # tools/build_zh_tocfl.py --hsk ...; TOCFL wins where both lists have a word).
     # L1 = Novice 1-2 (preparatory, below Band A), L2 = Band A (levels 1-2), L3 = Band B (3-4),
@@ -65,6 +68,7 @@ _ORDER = {
     "ja": ["N5", "N4", "N3", "N2", "N1"],
     "en": ["A1", "A2", "B1", "B2", "C1", "C2"],
     "ko": ["TOPIK1", "TOPIK2", "TOPIK3", "TOPIK4", "TOPIK5", "TOPIK6"],
+    "es": ["A1", "A2", "B1", "B2", "C1", "C2"],
     "zh": ["TOCFL-N1", "TOCFL-N2", "TOCFL-1", "TOCFL-2", "TOCFL-3", "TOCFL-4", "TOCFL-5"],
 }
 _ORDER["zhs"] = _ORDER["zht"] = _ORDER["zh"]
@@ -91,7 +95,7 @@ def _kata_to_hira(text: str) -> str:
 def _norm(text: str, lang: str) -> str:
     text = unicodedata.normalize("NFKC", text).strip()
     text = text.replace("～", "").replace("〜", "").replace(" ", "")
-    if lang == "en":
+    if lang in ("en", "es"):
         text = unicodedata.normalize("NFKC", text).lower()
     return text
 
@@ -213,6 +217,20 @@ def _candidates(token: str, lang: str):
             out.append((token[:-2], "plural"))
         if token.endswith("s") and len(token) > 3:
             out.append((token[:-1], "plural"))
+    elif lang == "es":
+        # the list holds lemmas (masculine singular, infinitive): plural and feminine forms are tried, verb forms are not
+        # (validator/level_check.py lemmatizes whole passages with spaCy)
+        if token.endswith("ces") and len(token) > 4:
+            out.append((token[:-3] + "z", "plural"))               # luces -> luz
+        if token.endswith("es") and len(token) > 3:
+            out.append((token[:-2], "plural"))                     # flores -> flor
+        if token.endswith("s") and len(token) > 3:
+            out.append((token[:-1], "plural"))                     # casas -> casa
+        if token.endswith("as") and len(token) > 3:
+            out.append((token[:-2] + "o", "gender"))               # rojas -> rojo
+        if token.endswith("a") and len(token) > 2:
+            out.append((token[:-1] + "o", "gender"))               # roja -> rojo
+            out.append((token[:-1], "gender"))                     # profesora -> profesor
     elif lang == "ko":
         if token.endswith("하다") and len(token) > 2:
             out.append((token[:-2], "stem"))
@@ -327,7 +345,8 @@ def check_text(text: str, lang: str, level: int, target: str = None, floor: str 
         unknown = uncovered
     else:
         unknown = []
-        for tok in re.findall(r"[^\s.,!?;:\"()]+", unicodedata.normalize("NFKC", text)):
+        split = r"[^\s.,!?;:\"()¿¡«»]+" if lang == "es" else r"[^\s.,!?;:\"()]+"
+        for tok in re.findall(split, unicodedata.normalize("NFKC", text)):
             res = lookup(tok, lang)
             if res and res["found"]:
                 tokens.append({"token": tok, "levels": res["levels"], "via": res["via"]})

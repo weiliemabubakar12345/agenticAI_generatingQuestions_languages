@@ -296,8 +296,8 @@ def build_validated_agent(args: argparse.Namespace):
     """GeneratorAgent with the validator in front of the bank (main.py --validate)."""
     from agents.validated_agent import ValidatedGeneratorAgent
 
-    if args.lang not in ("en", "ja", "ko", "zhs", "zht"):
-        raise SystemExit(f"--validate supports en, ja, ko, zhs, zht (got {args.lang!r})")
+    if args.lang not in ("en", "ja", "ko", "zhs", "zht", "es"):
+        raise SystemExit(f"--validate supports en, ja, ko, zhs, zht, es (got {args.lang!r})")
 
     factory = None
     audio = args.generate_audio

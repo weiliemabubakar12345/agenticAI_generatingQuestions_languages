@@ -1,3 +1,5 @@
+# edit (Spanish, lang "es"): passage length counted in words, Spanish titles in the person check, Spanish connective groups, Spanish blank wording
+#                       (rules v2), instruction line; no lexical_too_easy and no level model (not calibrated for Spanish); language rules: foreign_script keeps á é í ó ú ü ñ, new code inverted_punctuation
 # damida - 2026-11-26 - edit (language rules): script_hits() = word-level Simplified/Traditional check + Japanese-only kanji; new codes wrong_script_word, japanese_kanji; wrong_script_single also for certain characters (under lang_rules only)
 # damida - 2026-11-24 - edit: normalize_speaker_labels() (说话者 A： / 가: -> A:/B: for the app's audio player)
 # damida - 2026-11-24 - edit: fill_shared_blanks(); a key already next to the blank is not written twice ("따라서 따라서" fix) (a passage shared by a question set: its blank filled for the items that do not ask about it)
@@ -81,10 +83,18 @@ Q_ASKS_BLANK = re.compile(r"[\(（]\s*[ㄱ-ㅎ]?\s*[\)）]|\[\s*blank|blank|\bco
 # matched "Which event does the speech complete?" and rejected the item for a blank it never asked for
 Q_ASKS_BLANK_V2 = re.compile(r"[\(（]\s*[ㄱ-ㅎ]?\s*[\)）]|\[\s*blank|blank|\bcomplet(?:e|es|ing)\s+(?:the|this)\s+(?:sentence|dialogue|dialog|conversation|gap)\b"
                              r"|\bfill\s+(?:in|up)\b|빈칸|들어갈|空欄|に入る|入れる|填空|填入|空格|空白處|空白处", re.IGNORECASE)
+# Spanish wording of a blank question ("¿Qué palabra completa la oración?", "Rellena el hueco", "el espacio en blanco"); used for lang "es" only
+Q_ASKS_BLANK_ES = re.compile(r"espacio(?:s)?\s+en\s+blanco|\bhuecos?\b|\brellen(?:a|e|ar)\b"
+                             r"|\bcomplet(?:a|e|an|ar)\s+(?:correctamente\s+)?(?:la|el|esta|este)\s+(?:oración|frase|enunciado|diálogo|texto|conversación|espacio)",
+                             re.IGNORECASE)
 # The instruction line of the stimulus promises a fill-in task
 TEXT_SAYS_BLANK = re.compile(r"完成填空|填空|빈칸에|空欄に|fill in the blank", re.IGNORECASE)
+TEXT_SAYS_BLANK_ES = re.compile(r"(?:rellen|complet)\w*\s+(?:el|los)\s+(?:espacios?\s+en\s+blanco|huecos?)", re.IGNORECASE)
 # Generic first line such as "阅读下文，选出正确答案：" (dropped before measuring the passage)
 INSTRUCTION_LINE = re.compile(r"^\s*(阅读|閱讀|읽고|다음 글|次の|Read)[^\n：:。]*[：:。]?\s*", re.IGNORECASE)
+# Spanish first line ("Lee el siguiente texto y elige la mejor opción."); lang "es" only, so "Lee" as a name in an English passage is untouched
+INSTRUCTION_LINE_ES = re.compile(r"^\s*(?:Lee|Lea|Escucha|Escuche)\b[^\n:.]*[:.]?\s*")
+LATIN_WORD = re.compile(r"[A-Za-zÁÉÍÓÚÜÑáéíóúüñ']+")       # a word of a Latin-script language (passage length)
 # Template text the generator copied instead of filling in
 PLACEHOLDER = re.compile(r"\[\s*(?:INSERT[^\]]*|TODO|PLACEHOLDER|段落[一二三四\d]*|填空位置\d*|passage[^\]]*|text here)\s*\]"
                          r"|<\s*(?:insert|passage|text)[^>]*>|\{\{?\s*\w+\s*\}?\}", re.IGNORECASE)
@@ -110,6 +120,9 @@ SYNONYM_GROUPS = [
     {"however", "but", "nevertheless", "nonetheless", "yet"},
     {"therefore", "thus", "hence", "consequently", "so", "as a result"},
     {"moreover", "furthermore", "in addition", "additionally", "besides"},
+    {"sin embargo", "no obstante", "aun así", "con todo"},
+    {"por lo tanto", "por tanto", "por consiguiente", "en consecuencia", "por ende"},
+    {"además", "asimismo", "igualmente", "de igual modo"},
 ]
 
 # People named in a question must appear in the passage.
@@ -118,6 +131,8 @@ PERSON = {
     "ja": re.compile(r"[一-鿿゠-ヿ]{1,4}(?:さん|先生|くん|ちゃん)"),
     "ko": re.compile(r"[가-힣]{2,3}\s?(?:씨|선생님)"),
     "en": re.compile(r"\b(?:Mr|Mrs|Ms|Dr)\.?\s+[A-Z][a-z]+"),
+    "es": re.compile(r"\b(?:Sr|Sra|Srta|Dr|Dra|[Ss]eñor|[Ss]eñora|[Ss]eñorita|[Dd]on|[Dd]oña|[Dd]octor|[Dd]octora|[Pp]rofesor|[Pp]rofesora)\.?\s+"
+                     r"[A-ZÁÉÍÓÚÑ][a-záéíóúüñ]+"),
 }
 
 
@@ -141,11 +156,15 @@ def _people(pat, question: str):
             yield name
 
 
-def _person_in(name: str, text: str, v2: bool = False) -> bool:
+def _person_in(name: str, text: str, v2: bool = False, lang2: str = None) -> bool:
     """The name, or its last 1-2 characters + title for Chinese/Japanese (據李小姐 -> 李小姐), is in the text."""
     t = _norm(text)
     if _norm(name) in t:
         return True
+    if lang2 == "es":
+        # Spanish writes one title in several ways (Sr. García, el señor García, don Luis): the name itself must be in the text. "la señora
+        # García" for a passage about "el señor García" is therefore not found here; the reviewer and the solver see it.
+        return bool(re.search(r"(?<![a-záéíóúüñ])" + re.escape(_norm(name.split()[-1])) + r"(?![a-záéíóúüñ])", unicodedata.normalize("NFKC", text).lower()))
     for title in ("先生", "太太", "小姐", "老師", "老师", "同學", "同学", "阿姨", "叔叔", "さん", "くん", "ちゃん"):
         if name.endswith(title):
             stem = name[: -len(title)]
@@ -155,10 +174,14 @@ def _person_in(name: str, text: str, v2: bool = False) -> bool:
     return False
 
 
-def _body(text: str) -> str:
+def _body(text: str, lang2: str = None) -> str:
     """The passage without a generic instruction line."""
     t = (text or "").strip()
     first, _, rest = t.partition("\n")
+    if lang2 == "es":
+        if rest and INSTRUCTION_LINE_ES.match(first) and len(first) < 80:
+            return rest.strip()
+        return INSTRUCTION_LINE_ES.sub("", t, count=1).strip() if INSTRUCTION_LINE_ES.match(t) else t
     if rest and INSTRUCTION_LINE.match(first) and len(first) < 40:
         return rest.strip()
     return INSTRUCTION_LINE.sub("", t, count=1).strip() if INSTRUCTION_LINE.match(t) else t
@@ -350,7 +373,7 @@ def _template_examples(lang: str, level: int, section: str) -> List[str]:
         if f.exists():
             for m in EXAMPLE.finditer(f.read_text(encoding="utf-8")):
                 raw = (m.group(1) or m.group(2) or "").replace("\\n", "\n")
-                body = _norm(_body(raw))
+                body = _norm(_body(raw, lang[:2]))
                 if len(body) >= COPY_PREFIX:
                     out.append(body)
         _EXAMPLES[k] = out
@@ -359,7 +382,7 @@ def _template_examples(lang: str, level: int, section: str) -> List[str]:
 
 def _template_example_of(text: str, lang: str, level: int, section: str):
     """The template example the stimulus starts with (first COPY_PREFIX normalised characters), else None."""
-    t = _norm(_body(text))
+    t = _norm(_body(text, lang[:2]))
     if len(t) < COPY_PREFIX:
         return None
     for ex in _template_examples(lang, level, section):
@@ -384,6 +407,9 @@ _FOREIGN_CHARS = {
     "ja": re.compile("[\uac00-\ud7af" + _COMMON_FOREIGN + "]"),
     "ko": re.compile("[\u3040-\u30ff" + _COMMON_FOREIGN + "]"),
     "zh": re.compile("[\u3040-\u30ff\uac00-\ud7af" + _COMMON_FOREIGN + "]"),
+    # Spanish: as English, but the accented Latin range without the letters Spanish writes (á é í ó ú ü ñ and their capitals)
+    "es": re.compile("[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af\u0400-\u04ff\u0e00-\u0e7f\u0600-\u06ff\u1ea0-\u1ef9"
+                     + "".join(chr(c) for c in range(0xC0, 0x250) if chr(c) not in "ÁÉÍÓÚÜÑáéíóúüñ") + "]"),
 }
 _LATIN_WORD = re.compile(r"[A-Za-z]{3,}")
 _ACRONYM = re.compile(r"\b(?:[A-Z]{2,5}|TOEIC|TOEFL|TOPIK|JLPT|TOCFL)\b")
@@ -392,7 +418,7 @@ _BRACKETS = [("(", ")"), ("[", "]"), ("（", "）"), ("「", "」"), ("『", "�
 
 # ---------------------------------------------------------------- the checks
 def check_item(item: Any, lang: str, level: int, section: str = None, v2: bool = False, v3: bool = False, lang_rules: bool = False) -> List[Issue]:
-    """All rule-based issues of one item. lang: en / ja / ko / zhs / zht. v2=True: the validator-v2 changes (see the header); v3=True: v2 plus the
+    """All rule-based issues of one item. lang: en / ja / ko / zhs / zht / es. v2=True: the validator-v2 changes (see the header); v3=True: v2 plus the
     frozen level model (an L3/L4 item whose estimated probability of being of its level is below the threshold is held)."""
     v2 = v2 or v3
     lang2 = lang[:2]
@@ -401,7 +427,7 @@ def check_item(item: Any, lang: str, level: int, section: str = None, v2: bool =
     question = str(_get(item, "question") or "")
     opts = _options(item)
     key = str(_get(item, "correct_answer") or "")
-    body = _body(text)
+    body = _body(text, lang2)
     issues: List[Issue] = []
     has_blank = bool(BLANK.search(text))
 
@@ -418,9 +444,11 @@ def check_item(item: Any, lang: str, level: int, section: str = None, v2: bool =
 
     # 2. the question (or the instruction) asks for a blank the stimulus does not have
     asks_blank = (Q_ASKS_BLANK_V2 if v2 else Q_ASKS_BLANK).search
+    if lang2 == "es":       # Spanish has no paper runs to reproduce: the v2 pattern (v1 reads the Spanish verb form "complete" as English) plus the Spanish wording
+        asks_blank = lambda s: Q_ASKS_BLANK_V2.search(s) or Q_ASKS_BLANK_ES.search(s)  # noqa: E731
     if asks_blank(question) and not has_blank:
         issues.append(Issue("blank_missing", REJECT, "the question refers to a blank, the stimulus has none"))
-    elif TEXT_SAYS_BLANK.search(text) and not has_blank:
+    elif (TEXT_SAYS_BLANK.search(text) or (lang2 == "es" and TEXT_SAYS_BLANK_ES.search(text))) and not has_blank:
         issues.append(Issue("instruction_mismatch", REJECT,
                             "the instruction asks to fill a blank, but the stimulus has none"))
 
@@ -444,8 +472,8 @@ def check_item(item: Any, lang: str, level: int, section: str = None, v2: bool =
     if section == "reading" and level in MIN_BODY:
         min_cjk, min_words = MIN_BODY[level]
         n_cjk = len(CJK.findall(body))
-        if lang2 == "en":
-            n_words = len(re.findall(r"[A-Za-z']+", body))
+        if lang2 in ("en", "es"):
+            n_words = len((LATIN_WORD if lang2 == "es" else re.compile(r"[A-Za-z']+")).findall(body))
             if n_words < min_words:
                 issues.append(Issue("text_too_short", HOLD, f"{n_words} words; L{level} expects at least {min_words}"))
         elif n_cjk < min_cjk:
@@ -454,7 +482,7 @@ def check_item(item: Any, lang: str, level: int, section: str = None, v2: bool =
     # 6. a person in the question who is not in the passage (王先生 vs 王太太)
     pat = PERSON.get(lang2)
     if pat:
-        missing = sorted({name for name in _people(pat, question) if not _person_in(name, text, v2)})
+        missing = sorted({name for name in _people(pat, question) if not _person_in(name, text, v2, lang2)})
         if missing:
             issues.append(Issue("person_not_in_text", HOLD if v2 else REJECT, f"the question names {missing}, the passage does not"))
 
@@ -510,7 +538,9 @@ def check_item(item: Any, lang: str, level: int, section: str = None, v2: bool =
 
     # 10. (v2) lexical level: an L4 item whose listed words are almost all easier than band 4 is mostly judged too easy for L4. The threshold was fixed on the
     #     final run v3 (dev data: 75 of 131 banked L4 items below 0.20, 80% of them invalid by the key-blind judge) before the fresh run v4 was generated.
-    if v2 and level == 4:
+    #     Not for Spanish: the Spanish list (ELELex) gives a word the first level it occurs at and stops at C1, so advanced words are mostly outside the
+    #     list instead of in band 4; a C1-style test passage reached 0% and would be held. level_check.level_facts() still profiles Spanish items.
+    if v2 and level == 4 and lang2 != "es":
         from validator import level_check
         if not level_check.available():      # never skipped silently: validator v2 without the tokenizers would be a different validator
             raise RuntimeError("validator v2 needs the tokenizer packages of validator/level_check.py (../.venv_lex)")
@@ -521,7 +551,8 @@ def check_item(item: Any, lang: str, level: int, section: str = None, v2: bool =
                                 f"{100 * LEXICAL_L4_REACH:.0f}% ({facts['listed']} listed words)"))
 
     # 11. (v3) level model: P(the key-blind judge agrees with the claimed level) from the word-list composition and the size and structure of the item
-    if v3 and level >= 3:
+    #     Not for Spanish: the model was trained on en/ja/ko/zh items only, so for "es" v3 = v2.
+    if v3 and level >= 3 and lang2 != "es":
         from validator import level_check, level_model
         if not level_check.available():
             raise RuntimeError("validator v3 needs the tokenizer packages of validator/level_check.py (../.venv_lex)")
@@ -545,6 +576,13 @@ def check_item(item: Any, lang: str, level: int, section: str = None, v2: bool =
         bad_pairs = [a + b for a, b in _BRACKETS if whole.count(a) != whole.count(b)]
         if bad_pairs:
             issues.append(Issue("unbalanced_brackets", HOLD, f"brackets do not close: {' '.join(bad_pairs)}"))
+        # 12a2 (Spanish). a question or exclamation needs both marks (¿...? ¡...!); counted per field, so an option without marks is not paired
+        #     with the question's
+        if lang2 == "es":
+            bad_marks = sorted({a + b for part in (text, question, *[str(o["content"]) for o in opts])
+                                for a, b in (("¿", "?"), ("¡", "!")) if part.count(a) != part.count(b)})
+            if bad_marks:
+                issues.append(Issue("inverted_punctuation", HOLD, f"opening and closing marks do not match: {' '.join(bad_marks)}"))
         # 12b (2026-11-23). a single character of the other Chinese script. Check 8c rejects a zhs item only from 2 such characters; the raters
         #     found 鹽 alone in a Simplified item (survey ZH07). Hold, do not reject: one character can still be a name the tables do not know.
         if lang in ("zhs", "zht"):

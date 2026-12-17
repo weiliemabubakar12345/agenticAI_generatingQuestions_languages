@@ -52,8 +52,8 @@ from utils.audio_helper import build_audio_output_path, sanitize_filename, ensur
 logger = logging.getLogger(__name__)
 
 # v1 language codes -> the code the word lists and reviewer prompts use
-VOCAB_LANG = {"en": "en", "ja": "ja", "ko": "ko", "zhs": "zhs", "zht": "zht"}  # zhs/zht load zhs.csv / zht.csv
-LANG_NAME = {"en": "English", "ja": "Japanese", "ko": "Korean", "zhs": "Chinese", "zht": "Chinese"}
+VOCAB_LANG = {"en": "en", "ja": "ja", "ko": "ko", "zhs": "zhs", "zht": "zht", "es": "es"}  # zhs/zht load zhs.csv / zht.csv; es loads es.csv (ELELex)
+LANG_NAME = {"en": "English", "ja": "Japanese", "ko": "Korean", "zhs": "Chinese", "zht": "Chinese", "es": "Spanish"}
 # Languages with a stored reviewer prompt in validator/prompts/<lang>/; others use the generic one.
 STORED_PROMPT = {"en", "ja", "ko"}
 GENERIC_PROMPT = Path(__file__).resolve().parent.parent / "validator" / "prompts" / "evaluate_generic.txt"
@@ -66,6 +66,7 @@ ITEM_LEVEL_LABELS = {
     "ko": {1: "Level 1 (below TOPIK 1)", 2: "Level 2 (TOPIK 1-2)", 3: "Level 3 (TOPIK 3-4)", 4: "Level 4 (TOPIK 5-6)"},
     "zh": {1: "Level 1 (TOCFL Novice 1-2)", 2: "Level 2 (TOCFL Band A)", 3: "Level 3 (TOCFL Band B)",
            4: "Level 4 (TOCFL Band C)"},
+    "es": {1: "Level 1 (below CEFR A1)", 2: "Level 2 (CEFR A1-A2)", 3: "Level 3 (CEFR B1-B2)", 4: "Level 4 (CEFR C1-C2)"},
 }
 
 # Only a level-1 reviewer prompt exists, so levels 2-4 reuse it with the level named here.
@@ -77,6 +78,8 @@ LEVEL_LABELS = {
     "ko": {1: None, 2: "Level 2 (CEFR Band A / TOPIK I Level 2 equivalent)",
            3: "Level 3 (CEFR Band B / TOPIK II Level 3-4 equivalent)",
            4: "Level 4 (CEFR Band C / TOPIK II Level 5-6 equivalent)"},
+    "es": {1: None, 2: "Level 2 (CEFR Band A / DELE A1-A2 equivalent)", 3: "Level 3 (CEFR Band B / DELE B1-B2 equivalent)",
+           4: "Level 4 (CEFR Band C / DELE C1-C2 equivalent)"},
     "zh": {1: None, 2: "Level 2 (CEFR Band A / HSK 2.0 levels 3-4 and TOCFL Band A)",
            3: "Level 3 (CEFR Band B / HSK 2.0 levels 5-6 and TOCFL Band B)",
            4: "Level 4 (CEFR Band C / HSK 3.0 levels 7-9 and TOCFL Band C)"},
@@ -117,7 +120,7 @@ class ValidatedGeneratorAgent(GeneratorAgent):
             logger.warning(
                 "No word list found for '%s' (data/vocab). The validator will run WITHOUT the code gate: "
                 "the reviewer gets no vocabulary facts and every item is flagged 'unavailable'. "
-                "Build the lists with tools/fetch_vocab.py (and tools/build_zh_tocfl.py for Chinese), "
+                "Build the lists with tools/fetch_vocab.py (and tools/build_zh_tocfl.py for Chinese; Spanish: tools/fetch_vocab.py es), "
                 "or pass --no-vocab to silence this.", self.lang)
 
     # ---- validator ----

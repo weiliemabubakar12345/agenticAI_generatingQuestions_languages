@@ -8,7 +8,7 @@ Why: the code gate (vocab.check_text) decides only a stimulus that is one list e
 verb, a Japanese particle, a full stop in Chinese) makes the whole sentence "partly_unknown". Here every text is tokenized with a standard
 tool of its language (spaCy, fugashi, kiwipiepy, jieba), only content words are looked up, and each listed word is put in the project band
 of its easiest listed level (band 1..4 = the L1..L4 range of validator/vocab.py LEVEL_BANDS). Needs the packages of ../.venv_lex
-(fugashi unidic-lite kiwipiepy jieba spacy+en_core_web_sm opencc); without them available() is False and the check is skipped.
+(fugashi unidic-lite kiwipiepy jieba spacy+en_core_web_sm opencc; Spanish: spacy+es_core_news_sm only); without them available() is False and the check is skipped.
 
 level_facts(item, lang, level) -> {"used": "stimulus"|"stimulus+options", "listed": n, "words": n, "coverage": 0-1, "bands": {1: n, ...},
     "above": share of listed words above the claimed level's band, "reach": share of listed words in the claimed band or higher}
@@ -22,11 +22,14 @@ from pathlib import Path
 
 from validator import vocab
 
-LANGS = ("en", "ja", "ko", "zh")
+LANGS = ("en", "ja", "ko", "zh", "es")      # es added later (spaCy es_core_news_sm); the four others are the languages of the paper
 # ---------------------------------------------------------------- cleaning
 # an instruction sentence at the start of the stimulus (the Chinese templates put one there, e.g. 阅读短文，选出正确答案：;
 # a few English L1 items do the same, e.g. "Select the real English word from the list below.")
 _INSTR = re.compile(r"^\s*(?:(?:阅读|閱讀)[^:：。\n]*[:：。]|(?:Select|Choose|Complete|Read|Listen)\b[^.:\n]*[.:])")
+# Spanish instruction sentences at the start of a stimulus ("Escucha la conversación.\nLuego, responde a las preguntas siguientes eligiendo la mejor opción.")
+_INSTR_ES = re.compile(r"^\s*(?:(?:Lee|Lea|Escucha|Escuche|Selecciona|Seleccione|Elige|Elija|Completa|Complete)\b[^.:\n]*[.:]\s*)"
+                       r"(?:Luego\b[^.:\n]*[.:]\s*)?")
 _CLEAN = [
     re.compile(r"(?:说话者|說話者)\s*[A-Z]\s*[：:]"),                           # zh speaker label
     re.compile(r"(?<![A-Za-z])[A-Z]\s*[：:](?!\d)"),                             # A: / B：
@@ -36,8 +39,11 @@ _CLEAN = [
 ]
 
 
-def clean(text):
-    text = _INSTR.sub(" ", unicodedata.normalize("NFKC", text), count=1)
+def clean(text, lang=None):
+    text = unicodedata.normalize("NFKC", text)
+    if lang == "es":
+        text = _INSTR_ES.sub(" ", text, count=1)
+    text = _INSTR.sub(" ", text, count=1)
     for rx in _CLEAN:
         text = rx.sub(" ", text)
     return text
@@ -60,6 +66,9 @@ def _tool(lang):
         elif lang == "ja":
             import fugashi
             _tools[lang] = fugashi.Tagger()
+        elif lang == "es":
+            import spacy
+            _tools[lang] = spacy.load("es_core_news_sm", disable=["ner", "parser"])
         elif lang == "ko":
             import kiwipiepy
             _tools[lang] = kiwipiepy.Kiwi()
@@ -83,6 +92,22 @@ def words_en(text):
             out.append((t.text, [t.lemma_.lower(), t.text.lower()]))
         elif t.pos_ == "PROPN" and one_word and _in_list("en", t.text.lower()):
             # a capitalised one-word stimulus ("Banana", "LAMP") is tagged PROPN; it counts when the list has it
+            out.append((t.text, [t.text.lower()]))
+    return out
+
+
+def words_es(text):
+    """Content words of a Spanish text: (surface, [lemma, surface]); the list holds lemmas, so the lemma is tried first."""
+    out = []
+    doc = _tool("es")(text)
+    one_word = sum(t.is_alpha for t in doc) == 1
+    for t in doc:
+        if not t.is_alpha:
+            continue
+        if t.pos_ in ("NOUN", "VERB", "ADJ", "ADV", "INTJ"):
+            out.append((t.text, [t.lemma_.lower(), t.text.lower()]))
+        elif one_word and _in_list("es", t.text.lower()):
+            # a one-word stimulus ("Manzana", "caballo") may be tagged PROPN or another class; it counts when the list has it
             out.append((t.text, [t.text.lower()]))
     return out
 
@@ -168,8 +193,8 @@ def words_zh(text):
     return out
 
 
-WORDS = {"en": words_en, "ja": words_ja, "ko": words_ko, "zh": words_zh}
-LIST_OF = {"en": "en", "ja": "ja", "ko": "ko", "zh": "zhs"}
+WORDS = {"en": words_en, "ja": words_ja, "ko": words_ko, "zh": words_zh, "es": words_es}
+LIST_OF = {"en": "en", "ja": "ja", "ko": "ko", "zh": "zhs", "es": "es"}
 
 
 # ---------------------------------------------------------------- lookup -> band
@@ -216,7 +241,7 @@ def whole_entry(lang, text):
     if lang == "zh":
         text = _tool("zh")[1].convert(text)
     key = _EDGE.sub("", text)
-    if not key or (lang == "en" and " " in key):
+    if not key or (lang == "en" and " " in key):       # (a Spanish set phrase of the list, "sin embargo", is one entry)
         return None
     lv = lookup(lang, [key])
     return (key, lv) if lv else None
@@ -225,7 +250,7 @@ def whole_entry(lang, text):
 def profile(lang, text):
     """Counter of bands (1-4) and 'out' for the content words of one text, plus the word list for checking."""
     c, detail = Counter(), []
-    text = clean(text)
+    text = clean(text, lang)
     whole = whole_entry(lang, text)
     if whole:
         c[BAND[lang][whole[1]]] += 1
@@ -247,8 +272,20 @@ SHORT_STIMULUS_WORDS = 3          # a stimulus with fewer content words is profi
 _AVAILABLE = []
 
 
-def available() -> bool:
-    """True when the tokenizer packages can be loaded (checked once, then cached: loading a spaCy model takes about a second)."""
+_AVAILABLE_ES = []
+
+
+def available(lang: str = None) -> bool:
+    """True when the tokenizer packages can be loaded (checked once, then cached: loading a spaCy model takes about a second).
+    lang="es": Spanish needs only spaCy with es_core_news_sm and the Spanish word list (not the tokenizers of the other languages)."""
+    if lang == "es":
+        if not _AVAILABLE_ES:
+            try:
+                _tool("es")
+                _AVAILABLE_ES.append(vocab.available("es"))
+            except Exception:
+                _AVAILABLE_ES.append(False)
+        return _AVAILABLE_ES[0]
     if not _AVAILABLE:
         try:
             import fugashi, kiwipiepy, jieba, spacy, opencc  # noqa: F401
@@ -264,7 +301,7 @@ def _get(item, name, default=None):
 
 
 def level_facts(item, lang: str, level: int):
-    """Facts for one bank item (dict or AssessmentItem). lang: en / ja / ko / zhs / zht; level 1-4."""
+    """Facts for one bank item (dict or AssessmentItem). lang: en / ja / ko / zhs / zht / es; level 1-4."""
     L = "zh" if lang.startswith("zh") else lang
     if L not in LANGS:
         return None

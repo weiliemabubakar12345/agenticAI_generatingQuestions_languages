@@ -13,14 +13,14 @@ You MUST generate strictly ONE of these reading question types:
    - SHUFFLE RULE: Randomly set the correct answer (isAnswer: 1) at any position (index 0, 1, 2, or 3). Do NOT always make the first choice correct.
 
 2. "Grammatical Sentence Cloze" (Completar Oraciones Gramaticales — Ref: DELE A2 / SIELE):
-   - description: "Complete the sentence with the correct grammatical form."
-   - questionDetails[0].description: An isolated everyday Spanish sentence missing a grammatical marker, featuring a blank ( ). The target blank MUST test one of these 6 Band A (A1–A2) Spanish grammar pillars:
+   - description: An isolated everyday Spanish sentence missing a grammatical marker, featuring a blank ( ) (e.g., "Voy ( ) la estación de tren."). Write the sentence itself here, NOT an instruction. The target blank MUST test one of these 6 Band A (A1–A2) Spanish grammar pillars:
        * Ser vs. Estar: Permanent traits, origin, time, and professions vs. temporary states, emotions, and spatial location.
        * Prepositions of Time, Place & Movement (a, en, de, por, para, con): Basic spatial, directional, and temporal usage (e.g., "Voy ( ) la estación de tren.").
        * Basic Quantifiers & Indefinites: Mastery over muy vs. mucho/a/os/as, algún/alguno/a vs. ningún/ninguno/a, poco/a, bastante, demasiado.
        * Comparison of Adjectives & Adverbs: Regular and irregular comparative and superlative structures (más... que, menos... que, tan... como, mejor, peor, mayor, menor).
        * Past Tense Foundations (Pretérito Perfecto vs. Pretérito Indefinido): Completed actions in unfinished vs. finished time frames (e.g., hoy/esta semana vs. ayer/el año pasado).
        * Reflexive Verbs & Gustar-Type Verbs: Reflexive pronouns (me, te, se, nos) and indirect object agreement with gustar, encantar, interesar, doler.
+   - questionDetails[0].description: MUST be exactly "Elige la opción que completa correctamente la oración."
    - choices: Provide 4 options in Spanish isolating word forms, conjugations, or prepositions. 1 correct answer (isAnswer: 1), and 3 distractors (isAnswer: 0).
    - audioUrl: MUST be null.
    - guessing: Set strictly to 0.25.

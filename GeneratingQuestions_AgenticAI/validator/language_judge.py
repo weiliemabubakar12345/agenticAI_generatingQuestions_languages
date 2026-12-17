@@ -18,7 +18,7 @@ from typing import Any, Dict
 logger = logging.getLogger(__name__)
 
 PRICE = {"claude-sonnet-5-5": (2.00, 10.00), "claude-haiku-5-5": (0.10, 0.50), "anthropic/claude-sonnet-5.5": (2.00, 10.00)}
-LANG = {"en": "English", "ja": "Japanese", "ko": "Korean", "zhs": "Simplified Chinese", "zht": "Traditional Chinese"}
+LANG = {"en": "English", "ja": "Japanese", "ko": "Korean", "zhs": "Simplified Chinese", "zht": "Traditional Chinese", "es": "Spanish"}
 SYSTEM = "You are a native-level proofreader and language assessment expert. You answer with raw JSON only."
 PROMPT = """Proofread one multiple-choice item of a {lang} language test. The item was written by an AI and may contain language faults.
 You are not told the answer; do not solve the item. Only judge the language of the text.
